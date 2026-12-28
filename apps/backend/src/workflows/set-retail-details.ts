@@ -77,14 +77,14 @@ export const setRetailDetailsWorkflow = createWorkflow(
 
     const rows = transform({ input }, ({ input }) => {
       const { variants, ...product } = input
-      return { product, variants: variants ?? [] }
+      return [{ product, variants: variants ?? [] }]
     })
-    const saved = saveRetailRowsStep(rows)
+    saveRetailRowsStep(rows)
 
     emitEventStep({
       eventName: RETAIL_PRODUCT_CHANGED,
       data: { id: input.product_id },
     })
-    return new WorkflowResponse(saved)
+    return new WorkflowResponse(rows)
   }
 )

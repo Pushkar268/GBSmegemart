@@ -172,3 +172,11 @@ describe("product spreadsheet", () => {
     expect(products.filter((product) => product.loose)).toHaveLength(1)
   })
 })
+
+describe("barcodes", () => {
+  it("rejects the same barcode twice", () => {
+    expect(
+      errorsOf({ ...soap, barcode: "111" }, { ...soap, product_code: "P9", sku: "S9", barcode: "111" })
+    ).toEqual([expect.objectContaining({ row: 3, column: "barcode" })])
+  })
+})

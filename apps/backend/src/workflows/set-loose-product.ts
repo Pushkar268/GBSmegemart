@@ -177,7 +177,7 @@ export const setLooseProductWorkflow = createWorkflow(
       const createdIds = new Map(
         (created ?? []).map((variant) => [variant.sku, variant.id])
       )
-      return {
+      return [{
         product: {
           product_id: plan.product_id,
           is_loose: true,
@@ -189,7 +189,7 @@ export const setLooseProductWorkflow = createWorkflow(
           grams: variant.grams,
           mrp: variant.mrp,
         })),
-      }
+      }]
     })
     saveRetailRowsStep(rows)
 

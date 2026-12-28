@@ -26,10 +26,12 @@ type Undo = {
   links: LinkDefinition[]
 }
 
-/** Creates or updates the retail rows of one product. Fields left out keep their value. */
+/** Creates or updates the retail rows of products. Fields left out keep their value. */
 export const saveRetailRowsStep = createStep(
   "save-retail-rows",
-  async ({ product, variants }: RetailRows, { container }) => {
+  async (rows: RetailRows[], { container }) => {
+    const products = rows.map((row) => row.product)
+    const variants = rows.flatMap((row) => row.variants)
     const retail: RetailModuleService = container.resolve(RETAIL_MODULE)
     const link: Link = container.resolve(ContainerRegistrationKeys.LINK)
     const undo: Undo = {
@@ -40,16 +42,18 @@ export const saveRetailRowsStep = createStep(
       links: [],
     }
 
-    const [existing] = await retail.listRetailProducts({
-      product_id: product.product_id,
-    })
-    if (existing) {
-      const { id, brand, hsn_code, gst_rate, is_loose, price_per_kg, mrp_per_kg } =
-        existing
-      undo.previousProducts.push({
+    const existingProducts = await retail.listRetailProducts(
+      { product_id: products.map((product) => product.product_id) },
+      { take: products.length }
+    )
+    const rowByProduct = new Map(
+      existingProducts.map((row) => [row.product_id, row])
+    )
+    undo.previousProducts = existingProducts.map(
+      ({ id, brand, hsn_code, gst_rate, is_loose, price_per_kg, mrp_per_kg }) => ({
         id, brand, hsn_code, gst_rate, is_loose, price_per_kg, mrp_per_kg,
       })
-    }
+    )
 
     const existingVariants = variants.length
       ? await retail.listRetailVariants(
@@ -65,27 +69,31 @@ export const saveRetailRowsStep = createStep(
     }))
 
     try {
-      if (existing) {
-        await retail.updateRetailProducts({ ...product, id: existing.id })
-      } else {
-        const created = await retail.createRetailProducts(product)
+      const newProducts = products.filter((row) => !rowByProduct.has(row.product_id))
+      const newVariants = variants.filter((row) => !rowByVariant.has(row.variant_id))
+      await retail.updateRetailProducts(
+        products.flatMap((row) => {
+          const existing = rowByProduct.get(row.product_id)
+          return existing ? [{ ...row, id: existing.id }] : []
+        })
+      )
+      await retail.updateRetailVariants(
+        variants.flatMap((row) => {
+          const existing = rowByVariant.get(row.variant_id)
+          return existing ? [{ ...row, id: existing.id }] : []
+        })
+      )
+      for (const created of await retail.createRetailProducts(newProducts)) {
         undo.createdProducts.push(created.id)
         undo.links.push({
-          [Modules.PRODUCT]: { product_id: product.product_id },
+          [Modules.PRODUCT]: { product_id: created.product_id },
           [RETAIL_MODULE]: { retail_product_id: created.id },
         })
       }
-
-      for (const variant of variants) {
-        const row = rowByVariant.get(variant.variant_id)
-        if (row) {
-          await retail.updateRetailVariants({ ...variant, id: row.id })
-          continue
-        }
-        const created = await retail.createRetailVariants(variant)
+      for (const created of await retail.createRetailVariants(newVariants)) {
         undo.createdVariants.push(created.id)
         undo.links.push({
-          [Modules.PRODUCT]: { product_variant_id: variant.variant_id },
+          [Modules.PRODUCT]: { product_variant_id: created.variant_id },
           [RETAIL_MODULE]: { retail_variant_id: created.id },
         })
       }
@@ -99,7 +107,7 @@ export const saveRetailRowsStep = createStep(
       throw error
     }
 
-    return new StepResponse({ product_id: product.product_id }, undo)
+    return new StepResponse(undefined, undo)
   },
   async (undo, { container }) => {
     if (undo) {
@@ -122,10 +130,6 @@ async function revert(undo: Undo, retail: RetailModuleService, link: Link) {
   if (undo.createdVariants.length) {
     await retail.deleteRetailVariants(undo.createdVariants)
   }
-  for (const row of undo.previousProducts) {
-    await retail.updateRetailProducts(row as { id: string })
-  }
-  for (const row of undo.previousVariants) {
-    await retail.updateRetailVariants(row as { id: string })
-  }
+  await retail.updateRetailProducts(undo.previousProducts as { id: string }[])
+  await retail.updateRetailVariants(undo.previousVariants as { id: string }[])
 }

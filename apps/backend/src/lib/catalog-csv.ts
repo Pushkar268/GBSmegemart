@@ -260,6 +260,7 @@ export function parseCatalogCsv(text: string): {
   const errors: CatalogRowError[] = []
   const products = new Map<string, CatalogProduct>()
   const skuRows = new Map<string, number>()
+  const barcodeRows = new Map<string, number>()
 
   rows.forEach((values, index) => {
     if (values.every((value) => !value.trim())) {
@@ -342,6 +343,13 @@ export function parseCatalogCsv(text: string): {
 
     if (/^\d+(\.\d+)?e\+?\d+$/i.test(cells.barcode)) {
       report("barcode", "Excel has shortened this number. Format the column as Text and type it again")
+    } else if (cells.barcode) {
+      const usedOn = barcodeRows.get(cells.barcode)
+      if (usedOn !== undefined) {
+        report("barcode", `"${cells.barcode}" is already used on row ${usedOn}`)
+      } else {
+        barcodeRows.set(cells.barcode, row)
+      }
     }
     addVariant(
       product,

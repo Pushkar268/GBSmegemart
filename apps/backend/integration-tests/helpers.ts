@@ -1,6 +1,9 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { createProductsWorkflow } from "@medusajs/medusa/core-flows"
+import {
+  createApiKeysWorkflow,
+  createProductsWorkflow,
+} from "@medusajs/medusa/core-flows"
 import seed from "../src/migration-scripts/initial-data-seed"
 
 /** Runs the first-run settings and returns what tests need to call the store API. */
@@ -52,4 +55,15 @@ export async function createTestProduct(
     },
   })
   return { productId: result[0].id, variantId: result[0].variants[0].id }
+}
+
+/** Headers that sign a request in as staff. */
+export async function staffHeaders(container: MedusaContainer) {
+  const {
+    result: [key],
+  } = await createApiKeysWorkflow(container).run({
+    input: { api_keys: [{ title: "Tests", type: "secret", created_by: "test" }] },
+  })
+  const basic = Buffer.from(`${key.token}:`).toString("base64")
+  return { headers: { authorization: `Basic ${basic}` } }
 }

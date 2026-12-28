@@ -2,7 +2,9 @@ import {
   allowFields,
   configureStoreSearch,
   defineMiddlewares,
+  validateAndTransformBody,
 } from '@medusajs/framework/http'
+import { CatalogImportSchema } from './admin/catalog-import/validators'
 
 /** What customers may read. HSN and GST rate stay out until invoices need them. */
 const allowRetailFields = allowFields(
@@ -18,6 +20,12 @@ const allowRetailFields = allowFields(
 // the route narrows it to published products in the key's sales channels.
 export default defineMiddlewares({
   routes: [
+    {
+      method: ['POST'],
+      matcher: '/admin/catalog-import',
+      bodyParser: { sizeLimit: '10mb' },
+      middlewares: [validateAndTransformBody(CatalogImportSchema)],
+    },
     {
       method: ['POST'],
       matcher: '/store/search',
