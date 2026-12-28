@@ -117,9 +117,9 @@ test("search", async ({ page }) => {
   await expect(page.getByText("No products found")).toBeVisible()
 })
 
-test("filters are kept in the address", async ({ page }) => {
+test("filters are kept in the address", async ({ page, isMobile }) => {
   await page.goto("/in/store")
-  if (await page.getByRole("button", { name: "Filter and sort" }).isVisible()) {
+  if (isMobile) {
     await page.getByRole("button", { name: "Filter and sort" }).click()
   }
   await page.getByRole("checkbox", { name: /Sample Baby/ }).check()

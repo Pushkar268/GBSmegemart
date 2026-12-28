@@ -1,6 +1,6 @@
 import { HttpTypes } from "@medusajs/types"
 
-type RetailVariant = HttpTypes.StoreProductVariant & {
+export type RetailVariant = HttpTypes.StoreProductVariant & {
   retail_variant?: { mrp?: number | null; grams?: number | null } | null
 }
 

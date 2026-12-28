@@ -124,6 +124,17 @@ medusaIntegrationTestRunner({
         expect(stock(variant(K, "K-L"))).toBe(4)
       })
 
+      it("keeps sizes in the order of the file, with later ones last", async () => {
+        const row = (size: string) => `K,Kurta,Fashion,,,${size},,K-${size},,499,,5,,yes`
+        await upload(file(row("S"), row("M")))
+        await upload(file(row("L"), row("XL")))
+        const { data } = await getContainer()
+          .resolve(ContainerRegistrationKeys.QUERY)
+          .graph({ entity: "product_variant", fields: ["sku", "variant_rank"] })
+        const ranks = Object.fromEntries(data.map((v: any) => [v.sku, v.variant_rank]))
+        expect(ranks).toEqual({ "K-S": 0, "K-M": 1, "K-L": 2, "K-XL": 3 })
+      })
+
       it("changes nothing if any row is wrong", async () => {
         const response = await upload(
           file(

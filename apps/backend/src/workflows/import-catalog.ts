@@ -84,7 +84,10 @@ const writeCatalogStep = createStep(
             thumbnail: file.image_url,
             images: file.image_url ? [{ url: file.image_url }] : [],
             options: optionsFor(file),
-            variants: (file.variants ?? []).map(toVariant),
+            variants: (file.variants ?? []).map((variant, rank) => ({
+              ...toVariant(variant),
+              variant_rank: rank,
+            })),
           })),
         })
         await finishBatch(batch.map((file, index) => ({ id: created[index].id, file })))
@@ -117,6 +120,7 @@ const writeCatalogStep = createStep(
         const added: any[] = []
         for (const { file, shop } of batch) {
           const newOptions = new Map<string, Set<string>>()
+          let rank = shop.variants.length
           for (const variant of file.variants ?? []) {
             const existing = shop.variants.find(({ sku }) => sku === variant.sku)
             if (existing) {
@@ -127,7 +131,7 @@ const writeCatalogStep = createStep(
               })
               continue
             }
-            added.push({ product_id: shop.id, ...toVariant(variant) })
+            added.push({ product_id: shop.id, ...toVariant(variant), variant_rank: rank++ })
             for (const [title, value] of Object.entries(variantOptions(variant))) {
               const option = shop.options.find((candidate) => candidate.title === title)!
               if (!option.values.some((known) => known.value === value)) {

@@ -2,6 +2,7 @@
 
 import { sdk } from "@lib/config"
 import { OptionValueIds } from "@lib/util/product-option-filters"
+import { inShelfOrder } from "@lib/util/shelf-order"
 import { sortProducts } from "@lib/util/sort-products"
 import { HttpTypes } from "@medusajs/types"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
@@ -93,7 +94,7 @@ export const listProducts = async ({
 
       return {
         response: {
-          products,
+          products: products.map(inShelfOrder),
           count,
         },
         nextPage: nextPage,
