@@ -1,0 +1,114 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+env:
+  MEDUSA_DISABLE_TELEMETRY: "true"
+  NEXT_TELEMETRY_DISABLED: "1"
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+        working-directory: apps/backend
+      - run: pnpm exec tsc --noEmit
+        working-directory: apps/backend
+      - run: pnpm test:unit
+        working-directory: apps/backend
+      - run: pnpm test:integration:modules
+        working-directory: apps/backend
+      - run: pnpm test:integration:http
+        working-directory: apps/backend
+      - run: pnpm build
+        working-directory: apps/backend
+  storefront:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: pk_ci
+      NEXT_PUBLIC_MEDUSA_BACKEND_URL: http://localhost:9000
+      NEXT_PUBLIC_DEFAULT_REGION: in
+      NEXT_PUBLIC_BASE_URL: http://localhost:8000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+        working-directory: apps/storefront
+      - run: pnpm build
+        working-directory: apps/storefront
+  website:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+    env:
+      NEXT_PUBLIC_MEDUSA_BACKEND_URL: http://localhost:9000
+      NEXT_PUBLIC_DEFAULT_REGION: in
+      NEXT_PUBLIC_BASE_URL: http://localhost:8000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Load the sample shop
+        working-directory: apps/backend
+        run: |
+          cp .env.template .env
+          pnpm exec medusa db:setup --db gbs-dev --no-interactive
+          pnpm exec medusa exec ./src/scripts/load-sample-shop.ts | tee "$RUNNER_TEMP/sample.log"
+          grep -oE 'NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=pk_[a-z0-9]+' "$RUNNER_TEMP/sample.log" >> "$GITHUB_ENV"
+      - name: Start the backend
+        working-directory: apps/backend
+        # The log stays outside the project: the engine restarts whenever a file in it changes.
+        run: |
+          pnpm exec medusa develop > "$RUNNER_TEMP/backend.log" 2>&1 &
+          timeout 120 sh -c 'until curl -sf localhost:9000/health; do sleep 2; done'
+      - name: Build and start the website
+        working-directory: apps/storefront
+        run: |
+          pnpm build
+          pnpm start > "$RUNNER_TEMP/website.log" 2>&1 &
+          timeout 60 sh -c 'until curl -sf localhost:8000/in -o /dev/null; do sleep 1; done'
+      - run: pnpm exec playwright install --with-deps chromium
+        working-directory: apps/storefront
+      - run: pnpm exec playwright test --trace off
+        working-directory: apps/storefront
+      - name: Show the logs
+        if: failure()
+        run: tail -n 100 "$RUNNER_TEMP/backend.log" "$RUNNER_TEMP/website.log"
