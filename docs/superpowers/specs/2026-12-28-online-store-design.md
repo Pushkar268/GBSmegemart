@@ -1,6 +1,6 @@
 # Online Store: Design
 
-**Status:** Ready for owner approval. Nothing is built. The counter connection is provisional until its database details arrive.
+**Status:** Approved by the owner on 2026-12-28. The counter connection is provisional until its database details arrive.
 
 Items marked **(owner)** were stated by the shop owner. Everything else is a proposal they can change.
 
