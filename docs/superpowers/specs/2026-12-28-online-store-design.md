@@ -6,9 +6,9 @@ Items marked **(owner)** were stated by the shop owner. Everything else is a pro
 
 ## Intent
 
-The owner wants an online store like gbsmegamart.com **(owner)** for their own shop, which makes its own deliveries **(owner)**.
+The owner wants a new online store to replace gbsmegamart.com, their own current site **(owner)**, for their own shop, which makes its own deliveries **(owner)**. What the current site does badly is not yet known (question 2).
 
-Only the top of the reference home page has been seen, with its images not loaded. Its product, checkout and account pages have not. Those parts of this design are proposals, not observations. The reference guides general layout only. It may be the owner's own current site; until they confirm that (question 2), its name, logo, text and photos must not be reused.
+Only the top of the current home page has been seen, with its images not loaded. Its product, checkout and account pages have not. Those parts of this design are proposals, not observations. Its name, logo, text and photos may be reused where the shop holds the rights to them.
 
 ## Goals
 
@@ -74,7 +74,7 @@ Daily Needs                              View all
   [ Add ]          [ Add ]         [ Add ]
 ```
 
-- **Departments:** starts with the nine on the reference site: Grocery, Beauty, Baby Care, Toys, Footwear, Home, Electronics, Fashion, Laundry. Staff can edit them.
+- **Departments:** starts with the nine on the current site: Grocery, Beauty, Baby Care, Toys, Footwear, Home, Electronics, Fashion, Laundry. Staff can edit them.
 - **Browse and search:** filter by brand, price, size and in stock. Out-of-stock items stay visible but cannot be added.
 - **Product:** photos, pack size, or size and colour, MRP, selling price, saving, availability, description.
 - **Wishlist:** for signed-in customers.
@@ -128,6 +128,15 @@ The counter uses a custom application the shop developed itself **(owner)**. Its
 
 Future WMS connection: the store sends orders and receives stock levels through an adapter and the WMS's canonical models (`docs/architecture/integration-contracts.md` in that repository). The store needs stock held at order acceptance, which bears on the WMS's still-open decision 0005 on reservation versus allocation.
 
+## Replacing the current site
+
+- The current site stays live until the new one passes its launch checks.
+- Products, categories and photos move across by export, or are re-entered if no export is possible.
+- Customers move by mobile number and sign in with a one-time code, so no passwords are copied. Moving customer data needs a check of what customers agreed to.
+- Orders still open at the switch are finished on the old site. Order history moves only if it can be exported.
+- gbsmegamart.com then points to the new store, and old page addresses redirect to the matching new pages.
+- The old site is kept, closed to new orders, for a short period in case the switch must be undone.
+
 ## Security and reliability
 
 - Login codes expire in 5 minutes, allow 5 attempts, and are rate limited by number and address.
@@ -149,17 +158,17 @@ Future WMS connection: the store sends orders and receives stock levels through 
 3. Cart, login, delivery areas and slots, cash-on-delivery orders
 4. Delivery page and order tracking
 5. Online payment, refunds, returns, invoices
-6. Launch checks: speed, backups, monitoring, real product data
+6. Launch checks: speed, backups, monitoring, real product data, then the switch from the current site
 
 The shop could open with cash on delivery after step 4, provided invoices are brought forward from step 5 and the launch checks are done.
 
 ## Open questions for the owner
 
 1. Counter database (owner will share later): database type and version, where it runs, whether it can be reached from the internet, and the structure of the product, price, stock and sales tables. No passwords or customer records.
-2. Is gbsmegamart.com the shop's own current site, and does the new store replace it? If so, its brand, products, customers and web address may need to move across.
+2. What is wrong with the current site, and what must the new one do better? Also needed before launch: who controls its hosting, data and domain name.
 3. Are loose items sold by weight, such as vegetables or rice? If so, the final price can differ from the ordered price, which changes payment and packing.
 4. What can be returned, and within how many days? Default: 7 days, unused, no returns on food, beauty or baby products except when damaged or wrong.
 
 ## Left to the builder
 
-Visual design until brand details exist, hosting provider, SMS provider, search implementation, exact data model, and folder layout.
+Visual design within the existing brand, hosting provider, SMS provider, search implementation, exact data model, and folder layout.
