@@ -1,6 +1,6 @@
 # Online Store: Design
 
-**Status:** Draft, awaiting owner answers (see Open questions) and approval. Nothing is built.
+**Status:** Ready for owner approval. Nothing is built. The counter connection is provisional until its database details arrive.
 
 Items marked **(owner)** were stated by the shop owner. Everything else is a proposal they can change.
 
@@ -31,7 +31,7 @@ Mobile app, loyalty points, multiple sellers, multiple shops, courier shipping, 
 
 - This is not part of the WMS. It lives in this repository **(owner)** and does not alter the WMS's own technology decisions.
 - This repository is public. Customer data, supplier prices, passwords and keys must never be committed.
-- Prices are in INR and include GST. All times are Asia/Kolkata.
+- Prices shown are in INR and include GST. If the counter stores prices before tax, the connection converts them. All times are Asia/Kolkata.
 - The owner needs a payment provider account, an SMS sender (Indian SMS rules require sender and template registration), a domain, and product data with photos.
 
 ## Approaches
@@ -82,6 +82,17 @@ Daily Needs                              View all
 - **Checkout:** address, slot, payment, review. An unserved PIN code is flagged when entered and blocks checkout.
 - **Account:** orders and status, reorder, saved addresses, cancel, request a return.
 
+## Loose items sold by weight
+
+The shop sells loose items by weight **(owner)**. Proposal:
+
+- Staff mark a product as loose and choose its weights, such as 250 g, 500 g, 1 kg and 2 kg. Customers pick a weight and a quantity; they cannot type a weight.
+- Each weight has a fixed price, worked out from the price per kg. The price per kg is also shown.
+- Staff pack at least the weight ordered. Slightly over is free to the customer, so **the price never changes after ordering**.
+- If staff cannot reach the ordered weight, rule 7 applies: the customer is called, the line is reduced to a smaller listed weight or removed, and any difference is refunded.
+- All weights of one product draw on a single stock figure held in grams.
+- Loose items cannot be returned unless damaged, spoiled or wrong, reported within 24 hours of delivery.
+
 ## Order lifecycle
 
 ```
@@ -100,7 +111,8 @@ Rules:
 5. If payment succeeds but the order cannot be placed, it is refunded automatically and flagged to staff.
 6. Customers can cancel until Packed. After that, only staff can.
 7. If an item is missing at packing, staff call the customer, remove it, and the total falls. The difference is refunded if already paid. No automatic substitutions.
-8. Every status change records who, when and, for cancellations, why.
+8. Every status change records who, when and, for cancellations, why. The delivery module stores this itself, because the engine's audit log is a paid feature.
+9. Returns: within 7 days of delivery and unused. Food, beauty and baby products only when damaged or wrong. Staff approve each return, and collect it on a delivery run.
 
 ## Delivery
 
@@ -120,11 +132,13 @@ Rules:
 The counter uses a custom application the shop developed itself **(owner)**. Its code is not on GitHub, and the owner will share the database details later **(owner)**. Until then this section is provisional, and step 2 of the build order cannot be planned in detail. Proposal:
 
 - The counter software is the main record of shop stock. Connecting to it is part of the first version.
+- It also owns the normal price and MRP. Online-only offers, photos, descriptions and loose weights are managed in the store's staff area.
+- Until the connection exists, products, prices and stock load by CSV, so other work is not held up.
 - Stock levels flow from it to the store. How online orders flow back is decided once the details are known.
 - If the store reads the counter database directly, it uses a read-only login limited to the tables it needs. It never writes stock directly: changes go through the counter application, so its own rules and records stay correct.
 - The connection is a separate adapter, so changing the counter software does not change the store.
 - A safety buffer per product covers the delay between updates. The hold on online orders does not stop a counter sale of the same item in that gap, so rule 7 covers what happens then.
-- If updates stop arriving, staff are alerted. CSV import is the fallback.
+- If updates stop arriving, staff are alerted, and CSV import is the fallback.
 
 Future WMS connection: the store sends orders and receives stock levels through an adapter and the WMS's canonical models (`docs/architecture/integration-contracts.md` in that repository). The store needs stock held at order acceptance, which bears on the WMS's still-open decision 0005 on reservation versus allocation.
 
@@ -151,24 +165,22 @@ Future WMS connection: the store sends orders and receives stock levels through 
 
 - Home page main content visible within 2.5 seconds on a mid-range phone over 4G. Images are resized and compressed automatically.
 - Usable by keyboard and screen reader (WCAG 2.1 AA).
-- Automated tests cover: last unit bought twice at once, last slot place taken twice at once, repeated payment confirmation, payment without an order, price change at checkout, unserved PIN code, one customer or delivery person reading another's order, and the full order flow for both payment types.
+- Automated tests cover: last unit bought twice at once, last slot place taken twice at once, repeated payment confirmation, payment without an order, price change at checkout, unserved PIN code, two weights of one loose item competing for the last stock, one customer or delivery person reading another's order, and the full order flow for both payment types.
 
 ## Build order
 
-1. Catalogue, search and staff product management
-2. Connection to the counter software
+1. Catalogue with loose items, search, staff product management and CSV import
+2. Connection to the counter software (moves later if its details are not ready; steps 3 to 5 do not wait for it)
 3. Cart, login, delivery areas and slots, cash-on-delivery orders
 4. Delivery page and order tracking
 5. Online payment, refunds, returns, invoices
 6. Launch checks: speed, backups, monitoring, real product data, then the switch from the current site
 
-The shop could open with cash on delivery after step 4, provided invoices are brought forward from step 5 and the launch checks are done.
+The shop could open with cash on delivery after step 4, provided invoices are brought forward from step 5 and the counter connection and launch checks are done.
 
-## Open questions for the owner
+## Still needed from the owner
 
-1. Counter database (owner will share later): database type and version, where it runs, whether it can be reached from the internet, and the structure of the product, price, stock and sales tables. No passwords or customer records.
-2. Are loose items sold by weight, such as vegetables or rice? If so, the final price can differ from the ordered price, which changes payment and packing.
-3. What can be returned, and within how many days? Default: 7 days, unused, no returns on food, beauty or baby products except when damaged or wrong.
+Counter database, to be shared later: type and version, where it runs, whether it can be reached from the internet, and the structure of the product, price, stock and sales tables, including whether prices include tax and how weighed stock is stored. No passwords or customer records.
 
 ## Left to the builder
 
