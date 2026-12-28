@@ -6,7 +6,7 @@ Items marked **(owner)** were stated by the shop owner. Everything else is a pro
 
 ## Intent
 
-The owner wants a new online store to replace gbsmegamart.com, their own current site **(owner)**, for their own shop, which makes its own deliveries **(owner)**. What the current site does badly is not yet known (question 2).
+The owner wants a new online store to replace gbsmegamart.com, their own current site **(owner)**, for their own shop, which makes its own deliveries **(owner)**.
 
 Only the top of the current home page has been seen, with its images not loaded. Its product, checkout and account pages have not. Those parts of this design are proposals, not observations. Its name, logo, text and photos may be reused where the shop holds the rights to them.
 
@@ -131,11 +131,13 @@ Future WMS connection: the store sends orders and receives stock levels through 
 ## Replacing the current site
 
 - The current site stays live until the new one passes its launch checks.
-- Products, categories and photos move across by export, or are re-entered if no export is possible.
-- Customers move by mobile number and sign in with a one-time code, so no passwords are copied. Moving customer data needs a check of what customers agreed to.
-- Orders still open at the switch are finished on the old site. Order history moves only if it can be exported.
-- gbsmegamart.com then points to the new store, and old page addresses redirect to the matching new pages.
-- The old site is kept, closed to new orders, for a short period in case the switch must be undone.
+- The new store must be able to launch without any code, export or account from the current site. Anything recovered from it is a bonus.
+- Products and prices load from the counter application. Descriptions and photos are added by staff, or reused where available.
+- Customers create an account with their mobile number when they first order. If a customer list is available, it is imported only after checking what customers agreed to.
+- Orders still open at the switch are finished before or alongside it. Order history moves only if it can be exported.
+- The owner controls the gbsmegamart.com domain **(owner)**. At the switch it points to the new store, and old page addresses redirect to the matching new pages.
+- The new store can be undone to its own previous version. It does not rely on the old site as a fallback.
+- Domain, hosting, payment, SMS and code accounts are all held in the business's name, with at least two trusted people able to sign in.
 
 ## Security and reliability
 
@@ -165,9 +167,8 @@ The shop could open with cash on delivery after step 4, provided invoices are br
 ## Open questions for the owner
 
 1. Counter database (owner will share later): database type and version, where it runs, whether it can be reached from the internet, and the structure of the product, price, stock and sales tables. No passwords or customer records.
-2. What is wrong with the current site, and what must the new one do better? Also needed before launch: who controls its hosting, data and domain name.
-3. Are loose items sold by weight, such as vegetables or rice? If so, the final price can differ from the ordered price, which changes payment and packing.
-4. What can be returned, and within how many days? Default: 7 days, unused, no returns on food, beauty or baby products except when damaged or wrong.
+2. Are loose items sold by weight, such as vegetables or rice? If so, the final price can differ from the ordered price, which changes payment and packing.
+3. What can be returned, and within how many days? Default: 7 days, unused, no returns on food, beauty or baby products except when damaged or wrong.
 
 ## Left to the builder
 
