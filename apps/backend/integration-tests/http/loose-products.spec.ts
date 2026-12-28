@@ -147,8 +147,8 @@ medusaIntegrationTestRunner({
             fields: ["options.title", "variants.title"],
             filters: { id: productId },
           })
-        expect(data[0].options!.map((o) => o!.title)).toEqual(["Pack"])
-        expect(data[0].variants!.map((v) => v!.title)).toEqual(["1 pc"])
+        expect(data[0].options!.map((o: any) => o.title)).toEqual(["Pack"])
+        expect(data[0].variants!.map((v: any) => v.title)).toEqual(["1 pc"])
       })
 
       it("rejects a stock code used by another product", async () => {

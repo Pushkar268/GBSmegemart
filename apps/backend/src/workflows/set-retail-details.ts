@@ -48,8 +48,8 @@ const validateRetailDetailsStep = createStep(
       },
       { throwIfKeyNotFound: true }
     )
-    const variants = new Map(
-      (data[0].variants ?? []).map((variant) => [variant.id, variant as any])
+    const variants = new Map<string, any>(
+      (data[0].variants ?? []).map((variant: any) => [variant.id, variant])
     )
 
     for (const { variant_id, mrp } of input.variants ?? []) {

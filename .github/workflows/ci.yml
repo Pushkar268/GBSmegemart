@@ -91,18 +91,19 @@ jobs:
         run: |
           cp .env.template .env
           pnpm exec medusa db:setup --db gbs-dev --no-interactive
-          pnpm exec medusa exec ./src/scripts/load-sample-shop.ts | tee sample.log
-          grep -oE 'NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=pk_[a-z0-9]+' sample.log >> "$GITHUB_ENV"
+          pnpm exec medusa exec ./src/scripts/load-sample-shop.ts | tee "$RUNNER_TEMP/sample.log"
+          grep -oE 'NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=pk_[a-z0-9]+' "$RUNNER_TEMP/sample.log" >> "$GITHUB_ENV"
       - name: Start the backend
         working-directory: apps/backend
+        # The log stays outside the project: the engine restarts whenever a file in it changes.
         run: |
-          pnpm exec medusa develop > backend.log 2>&1 &
+          pnpm exec medusa develop > "$RUNNER_TEMP/backend.log" 2>&1 &
           timeout 120 sh -c 'until curl -sf localhost:9000/health; do sleep 2; done'
       - name: Build and start the website
         working-directory: apps/storefront
         run: |
           pnpm build
-          pnpm start > website.log 2>&1 &
+          pnpm start > "$RUNNER_TEMP/website.log" 2>&1 &
           timeout 60 sh -c 'until curl -sf localhost:8000/in -o /dev/null; do sleep 1; done'
       - run: pnpm exec playwright install --with-deps chromium
         working-directory: apps/storefront
@@ -110,4 +111,4 @@ jobs:
         working-directory: apps/storefront
       - name: Show the logs
         if: failure()
-        run: tail -n 100 apps/backend/backend.log apps/storefront/website.log
+        run: tail -n 100 "$RUNNER_TEMP/backend.log" "$RUNNER_TEMP/website.log"
