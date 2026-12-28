@@ -2,7 +2,38 @@
 @import "tailwindcss/components";
 @import "tailwindcss/utilities";
 
+/* The starter's own colour names, in the shop's colours. */
+html[data-mode="light"] {
+  --fg-base: #1c1c1c;
+  --fg-subtle: #545e57;
+  --fg-muted: #545e57;
+  --fg-interactive: #14532d;
+  --fg-interactive-hover: #0f3f22;
+  --border-interactive: #14532d;
+  --border-base: #d5e0d3;
+  --bg-subtle: #eff5ee;
+}
+
+@layer base {
+  body {
+    @apply font-sans text-ink;
+  }
+
+  :focus-visible {
+    outline: 2px solid #14532d;
+    outline-offset: 2px;
+  }
+
+  nav[aria-label="Departments"] :focus-visible {
+    outline-color: #fff;
+  }
+}
+
 @layer utilities {
+  [class*="txt-"] {
+    font-family: inherit;
+  }
+
   /* Chrome, Safari and Opera */
   .no-scrollbar::-webkit-scrollbar {
     display: none;
@@ -17,12 +48,12 @@
     scrollbar-width: none; /* Firefox */
   }
 
-  input:focus ~ label,
-  input:not(:placeholder-shown) ~ label {
+  input:not([type="radio"]):focus ~ label,
+  input:not([type="radio"]):not(:placeholder-shown) ~ label {
     @apply -translate-y-2 text-xsmall-regular;
   }
 
-  input:focus ~ label {
+  input:not([type="radio"]):focus ~ label {
     @apply left-0;
   }
 
@@ -51,7 +82,7 @@
 
 @layer components {
   .content-container {
-    @apply max-w-[1440px] w-full mx-auto px-6;
+    @apply max-w-[1440px] w-full mx-auto px-4 small:px-6;
   }
 
   .contrast-btn {

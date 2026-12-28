@@ -4,19 +4,21 @@ import { addToCart } from "@lib/data/cart"
 import { useIntersection } from "@lib/hooks/use-in-view"
 import { notifyCartUpdated } from "@lib/util/cart-events"
 import { isVariantInStock } from "@lib/util/inventory"
+import { ORDERING_ENABLED } from "@lib/util/ordering"
+import { getShelfPrice, RetailProduct } from "@lib/util/shelf-price"
 import { HttpTypes } from "@medusajs/types"
 import { Button } from "@modules/common/components/ui"
-import Divider from "@modules/common/components/divider"
 import OptionSelect from "@modules/products/components/product-actions/option-select"
 import { isEqual } from "lodash"
 import { useParams, usePathname } from "next/navigation"
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react"
-import ProductPrice from "../product-price"
+import PriceBlock from "../price-block"
+import WeightNote from "../weight-note"
 import MobileActions from "./mobile-actions"
 import { useRouter } from "next/navigation"
 
 type ProductActionsProps = {
-  product: HttpTypes.StoreProduct
+  product: RetailProduct
   region: HttpTypes.StoreRegion
   disabled?: boolean
 }
@@ -110,6 +112,8 @@ export default function ProductActions({
     [selectedVariant]
   )
 
+  const shelfPrice = getShelfPrice(product, selectedVariant)
+
   const actionsRef = useRef<HTMLDivElement>(null)
 
   const inView = useIntersection(actionsRef, "0px")
@@ -142,7 +146,7 @@ export default function ProductActions({
           method="post"
           action={`/${countryCode}/cart/add`}
           onSubmit={handleSubmit}
-          className="flex flex-col gap-y-2"
+          className="flex flex-col gap-y-5"
           {...{
             toolname: "add_to_cart",
             tooldescription:
@@ -156,6 +160,7 @@ export default function ProductActions({
             value={isValidVariant ? selectedVariant?.id ?? "" : ""}
           />
           <input type="hidden" name="quantity" value="1" />
+          {shelfPrice && <PriceBlock {...shelfPrice} size="large" />}
           <div>
             {(product.variants?.length ?? 0) > 1 && (
               <div className="flex flex-col gap-y-4">
@@ -174,25 +179,25 @@ export default function ProductActions({
                     </div>
                   )
                 })}
-                <Divider />
               </div>
             )}
           </div>
 
-          <ProductPrice product={product} variant={selectedVariant} />
-
           {selectedVariant && isValidVariant && (
             <p
-              className="text-small-regular text-ui-fg-subtle"
+              className="text-base text-ink"
               data-testid="product-availability"
             >
               {inStock ? "In stock" : "Out of stock"}
             </p>
           )}
 
+          {product.retail_product?.is_loose && <WeightNote />}
+
           <Button
             type="submit"
             disabled={
+              !ORDERING_ENABLED ||
               !inStock ||
               !selectedVariant ||
               !!disabled ||
@@ -200,18 +205,21 @@ export default function ProductActions({
               !isValidVariant
             }
             variant="primary"
-            className="w-full h-10"
+            className="w-full"
+            size="large"
             isLoading={isAdding}
             data-testid="add-product-button"
           >
             {!selectedVariant
-              ? "Select variant"
+              ? "Choose an option"
               : !inStock || !isValidVariant
               ? "Out of stock"
-              : "Add to cart"}
+              : ORDERING_ENABLED
+              ? "Add to cart"
+              : "Online ordering opens soon"}
           </Button>
         </form>
-        <MobileActions
+        {ORDERING_ENABLED && <MobileActions
           product={product}
           variant={selectedVariant}
           options={options}
@@ -221,7 +229,7 @@ export default function ProductActions({
           isAdding={isAdding}
           show={!inView}
           optionsDisabled={!!disabled || isAdding}
-        />
+        />}
       </div>
     </>
   )

@@ -20,6 +20,14 @@ module.exports = {
         padding: "padding-top padding-right padding-bottom padding-left",
       },
       colors: {
+        leaf: {
+          DEFAULT: "#14532D",
+          dark: "#0F3F22",
+          tint: "#EFF5EE",
+          line: "#D5E0D3",
+        },
+        ink: { DEFAULT: "#1C1C1C", soft: "#545E57" },
+        ticket: "#FFD23F",
         grey: {
           0: "#FFFFFF",
           5: "#F9FAFB",
@@ -59,7 +67,7 @@ module.exports = {
       },
       fontFamily: {
         sans: [
-          "Inter",
+          "Mukta",
           "-apple-system",
           "BlinkMacSystemFont",
           "Segoe UI",

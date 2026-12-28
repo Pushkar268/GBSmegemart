@@ -9,7 +9,7 @@ export const PRODUCT_INDEX_NAME = "product"
 
 /**
  * The currencies the product index holds prices in, one field set each. Keep
- * in sync with `PRICE_CURRENCIES` in the backend's `src/search/product.ts`.
+ * in sync with `PRICE_CURRENCIES` in the backend's `src/search/helpers/pricing.ts`.
  */
 export const SEARCH_PRICE_CURRENCIES = ["inr"]
 
@@ -35,14 +35,15 @@ export const priceAttribute = (field: PriceField, currencyCode: string) =>
   `${field}_${indexedCurrency(currencyCode)}`
 
 /**
- * Shared by the navbar search drawer and the store listing. An empty query
- * searches rather than short-circuiting, which is what the listing needs to
+ * Behind every product list. An empty query searches rather than short-circuiting, which is what the listing needs to
  * show every product before anything is refined.
  */
-export const { searchClient } = createInstantSearchAdapter({
+const createClient = (departments?: string[]) =>
+  createInstantSearchAdapter({
   sdk: sdk as unknown as MedusaSdkLike,
   path: "/store/search",
   additionalSearchParameters: {
+    ...(departments && { filters: { category: departments } }),
     search_options: {
       match_strategy: "last",
       // The engine only forgives spelling mistakes when a search asks for it.
@@ -56,4 +57,14 @@ export const { searchClient } = createInstantSearchAdapter({
     `min_price_${currency}`,
     `max_price_${currency}`,
   ]),
-})
+}).searchClient
+
+const clients = new Map<string, ReturnType<typeof createClient>>()
+
+/** One client per list, optionally limited to some departments. */
+export const getSearchClient = (departments?: string[]) => {
+  const key = departments?.join("|") ?? ""
+  const client = clients.get(key) ?? createClient(departments)
+  clients.set(key, client)
+  return client
+}

@@ -3,40 +3,41 @@
 import type { SearchClient } from "instantsearch.js"
 import { Configure, InstantSearch } from "react-instantsearch"
 
-import { PRODUCT_INDEX_NAME, searchClient } from "@lib/search-client"
+import { getSearchClient, PRODUCT_INDEX_NAME } from "@lib/search-client"
+import StoreHeading from "@modules/store/components/store-heading"
 import StoreHits from "@modules/store/components/store-hits"
 import StoreRefinements from "@modules/store/components/store-refinements"
-import StoreSearchBox from "@modules/store/components/store-search-box"
 
-const PRODUCT_LIMIT = 12
+const PRODUCT_LIMIT = 24
 
-const StoreTemplate = ({ currencyCode }: { currencyCode: string }) => {
-  return (
-    <div className="py-6 content-container" data-testid="category-container">
-      <div className="mb-8 text-2xl-semi">
-        <h1 data-testid="store-page-title">All products</h1>
-      </div>
-
-      <div className="flex flex-col small:flex-row small:items-start">
-        <InstantSearch
-          indexName={PRODUCT_INDEX_NAME}
-          searchClient={searchClient as unknown as SearchClient}
-          routing
-          future={{ preserveSharedStateOnUnmount: true }}
-        >
-          <Configure hitsPerPage={PRODUCT_LIMIT} />
-          <StoreRefinements currencyCode={currencyCode} />
-          <div className="w-full min-w-0">
-            <StoreSearchBox />
-            <StoreHits
-              hitsPerPage={PRODUCT_LIMIT}
-              currencyCode={currencyCode}
-            />
-          </div>
-        </InstantSearch>
-      </div>
-    </div>
-  )
+type StoreTemplateProps = {
+  title: string
+  currencyCode: string
+  /** Lists only these departments. */
+  departments?: string[]
 }
+
+const StoreTemplate = ({ title, currencyCode, departments }: StoreTemplateProps) => (
+  <div className="content-container py-6" data-testid="category-container">
+    <InstantSearch
+      // A new department starts with a clean set of filters.
+      key={departments?.join()}
+      indexName={PRODUCT_INDEX_NAME}
+      searchClient={getSearchClient(departments) as unknown as SearchClient}
+      routing
+      insights={false}
+      future={{ preserveSharedStateOnUnmount: true }}
+    >
+      <Configure hitsPerPage={PRODUCT_LIMIT} />
+      <StoreHeading title={title} />
+      <div className="flex flex-col gap-x-10 small:flex-row small:items-start">
+        <StoreRefinements currencyCode={currencyCode} hasDepartments={!departments} />
+        <div className="w-full min-w-0">
+          <StoreHits hitsPerPage={PRODUCT_LIMIT} />
+        </div>
+      </div>
+    </InstantSearch>
+  </div>
+)
 
 export default StoreTemplate

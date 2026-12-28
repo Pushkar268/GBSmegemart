@@ -33,20 +33,26 @@ export const getCacheTag = async (tag: string): Promise<string> => {
   }
 }
 
+/** How long the website may repeat an answer from the shop engine. */
+const CACHE_SECONDS = 60
+
 export const getCacheOptions = async (
   tag: string
-): Promise<{ tags: string[] } | Record<string, never>> => {
+): Promise<{ tags?: string[]; revalidate?: number }> => {
   if (typeof window !== "undefined") {
     return {}
   }
 
   const cacheTag = await getCacheTag(tag)
 
+  // Without a time limit a cached price or stock figure would never change.
+  const revalidate = CACHE_SECONDS
+
   if (!cacheTag) {
-    return {}
+    return { revalidate }
   }
 
-  return { tags: [`${cacheTag}`] }
+  return { tags: [`${cacheTag}`], revalidate }
 }
 
 // `sameSite: "lax"` rather than `"strict"`: the customer returns from a

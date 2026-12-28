@@ -5,8 +5,8 @@ import { getRegion } from "@lib/data/regions"
 import StoreTemplate from "@modules/store/templates"
 
 export const metadata: Metadata = {
-  title: "Store",
-  description: "Explore all of our products.",
+  title: "All products",
+  description: "Every product at GBS Mega Mart.",
 }
 
 export default async function StorePage(props: {
@@ -19,5 +19,5 @@ export default async function StorePage(props: {
     notFound()
   }
 
-  return <StoreTemplate currencyCode={region.currency_code} />
+  return <StoreTemplate title="All products" currencyCode={region.currency_code} />
 }

@@ -8,6 +8,21 @@ import { SortOptions } from "@modules/store/components/refinement-list/sort-prod
 import { getAuthHeaders, getCacheOptions } from "./cookies"
 import { getRegion, retrieveRegion } from "./regions"
 
+const PRODUCT_FIELDS = [
+  "*variants.calculated_price",
+  "+variants.inventory_quantity",
+  "*variants.images",
+  "*variants.options",
+  "+metadata",
+  "+tags",
+  "*categories",
+  "+retail_product.brand",
+  "+retail_product.is_loose",
+  "+retail_product.price_per_kg",
+  "+variants.retail_variant.mrp",
+  "+variants.retail_variant.grams",
+].join(",")
+
 type ProductListQueryParams = (HttpTypes.FindParams &
   HttpTypes.StoreProductListParams) & {
   options?: string[]
@@ -70,7 +85,7 @@ export const listProducts = async ({
           offset,
           region_id: region?.id,
           fields:
-            "*variants.calculated_price,+variants.inventory_quantity,*variants.images,*variants.options,+metadata,+tags,",
+            PRODUCT_FIELDS,
           ...queryParams,
         },
         headers,

@@ -31,6 +31,8 @@ Medusa DTC Starter — a Turborepo workspace monorepo containing a Medusa backen
 | Tests | `apps/backend/integration-tests/`, `src/**/__tests__/` | `@medusajs/test-utils` |
 | Storefront API calls | `apps/storefront/src/lib/data/` | `@medusajs/js-sdk`, `@medusajs/types` (`HttpTypes`) |
 | Storefront UI | `apps/storefront/src/modules/<feature>/`, routes in `src/app/` | `@medusajs/ui` |
+| Prices on the website | `apps/storefront/src/lib/util/shelf-price.ts`, drawn only by `modules/products/components/price-block` | |
+| Website browser tests | `apps/storefront/e2e/` (see README, Tests) | |
 | Lint failure | the flagged file | `@medusajs/eslint-plugin` |
 
 ## Directory Structure

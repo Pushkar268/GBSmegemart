@@ -1,56 +1,46 @@
-import React, { Suspense } from "react"
+import { HttpTypes } from "@medusajs/types"
+import { notFound } from "next/navigation"
+import { Suspense } from "react"
 
+import { RetailProduct } from "@lib/util/shelf-price"
 import VariantImageGallery from "@modules/products/components/image-gallery/variant-image-gallery"
 import ProductActions from "@modules/products/components/product-actions"
-import ProductOnboardingCta from "@modules/products/components/product-onboarding-cta"
-import ProductTabs from "@modules/products/components/product-tabs"
+import ProductDetails from "@modules/products/components/product-details"
 import RelatedProducts from "@modules/products/components/related-products"
-import ProductInfo from "@modules/products/templates/product-info"
 import SkeletonRelatedProducts from "@modules/skeletons/templates/skeleton-related-products"
-import { notFound } from "next/navigation"
-import { HttpTypes } from "@medusajs/types"
 
 type ProductTemplateProps = {
-  product: HttpTypes.StoreProduct
+  product: RetailProduct
   region: HttpTypes.StoreRegion
   countryCode: string
 }
 
-const ProductTemplate: React.FC<ProductTemplateProps> = ({
-  product,
-  region,
-  countryCode,
-}) => {
-  if (!product || !product.id) {
+const ProductTemplate = ({ product, region, countryCode }: ProductTemplateProps) => {
+  if (!product?.id) {
     return notFound()
   }
 
   return (
     <>
       <div
-        className="content-container  flex flex-col small:flex-row small:items-start py-6 relative"
+        className="content-container grid grid-cols-1 gap-x-16 gap-y-6 py-6 small:grid-cols-2 small:py-10"
         data-testid="product-container"
       >
-        <div className="flex flex-col small:sticky small:top-48 small:py-0 small:max-w-[300px] w-full py-8 gap-y-6">
-          <ProductInfo product={product} />
-          <ProductTabs product={product} />
-        </div>
-        <div className="block w-full relative">
-          <VariantImageGallery product={product} />
-        </div>
-        <div className="flex flex-col small:sticky small:top-48 small:py-0 small:max-w-[300px] w-full py-8 gap-y-12">
-          <ProductOnboardingCta />
+        <VariantImageGallery product={product} />
+        <div className="flex min-w-0 flex-col gap-y-6">
+          <h1
+            className="break-words text-2xl font-semibold leading-8 text-ink small:text-3xl small:leading-10"
+            data-testid="product-title"
+          >
+            {product.title}
+          </h1>
           <ProductActions product={product} region={region} />
+          <ProductDetails product={product} />
         </div>
       </div>
-      <div
-        className="content-container my-16 small:my-32"
-        data-testid="related-products-container"
-      >
-        <Suspense fallback={<SkeletonRelatedProducts />}>
-          <RelatedProducts product={product} countryCode={countryCode} />
-        </Suspense>
-      </div>
+      <Suspense fallback={<SkeletonRelatedProducts />}>
+        <RelatedProducts product={product} countryCode={countryCode} />
+      </Suspense>
     </>
   )
 }

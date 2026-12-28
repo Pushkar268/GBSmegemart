@@ -1,8 +1,10 @@
 import { Metadata } from "next"
 
-import FeaturedProducts from "@modules/home/components/featured-products"
-import Hero from "@modules/home/components/hero"
+import BannerSlider from "@modules/home/components/banner-slider"
+import ProductRow from "@modules/home/components/product-row"
+import { listBanners } from "@lib/data/banners"
 import { listCollections } from "@lib/data/collections"
+import { listProducts } from "@lib/data/products"
 import { getRegion, listRegions } from "@lib/data/regions"
 import { toJsonLd } from "@lib/util/product-structured-data"
 import { getSiteOrigin, listCountryCodes, STORE_NAME } from "@lib/util/site"
@@ -36,6 +38,19 @@ export async function generateMetadata(props: {
   }
 }
 
+const ROW_SIZE = 8
+
+const listRow = async (
+  countryCode: string,
+  filter: { order: string } | { collection_id: string[] }
+) => {
+  const { response } = await listProducts({
+    countryCode,
+    queryParams: { ...filter, limit: ROW_SIZE },
+  })
+  return response.products
+}
+
 export default async function Home(props: {
   params: Promise<{ countryCode: string }>
 }) {
@@ -47,11 +62,19 @@ export default async function Home(props: {
 
   const { collections } = await listCollections({
     fields: "id, handle, title",
+    // Oldest first, so a new collection joins the end instead of moving the rest.
+    order: "created_at",
   })
 
   if (!collections || !region) {
     return null
   }
+
+  const [banners, newest, ...rows] = await Promise.all([
+    listBanners(),
+    listRow(countryCode, { order: "-created_at" }),
+    ...collections.map(({ id }) => listRow(countryCode, { collection_id: [id] })),
+  ])
 
   const [origin, regions] = await Promise.all([getSiteOrigin(), listRegions()])
   const homeUrl = `${origin}/${countryCode}`
@@ -88,11 +111,18 @@ export default async function Home(props: {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: toJsonLd(structuredData) }}
       />
-      <Hero />
-      <div className="py-12">
-        <ul className="flex flex-col gap-x-6">
-          <FeaturedProducts collections={collections} region={region} />
-        </ul>
+      <h1 className="sr-only">{STORE_NAME}</h1>
+      <div className="flex flex-col gap-y-12 py-6">
+        <BannerSlider banners={banners} />
+        {collections.map(({ id, title, handle }, index) => (
+          <ProductRow
+            key={id}
+            title={title}
+            href={`/collections/${handle}`}
+            products={rows[index]}
+          />
+        ))}
+        <ProductRow title="Just added" href="/store" products={newest} />
       </div>
     </>
   )

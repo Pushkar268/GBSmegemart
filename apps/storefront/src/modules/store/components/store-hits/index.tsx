@@ -5,29 +5,43 @@ import { useEffect, useRef } from "react"
 import { useHits, useInstantSearch } from "react-instantsearch"
 
 import useSearchSettled from "@lib/hooks/use-search-settled"
-import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { ShelfPrice } from "@lib/util/shelf-price"
 import { Text } from "@modules/common/components/ui"
-import Thumbnail from "@modules/products/components/thumbnail"
+import ProductCard from "@modules/products/components/product-card"
 import SkeletonProductGrid from "@modules/skeletons/templates/skeleton-product-grid"
 import SearchPagination from "./pagination"
-import HitPrice, { HitPricing } from "./price"
 
-type ProductHit = Hit<
-  {
-    title: string | null
-    handle: string | null
-    thumbnail: string | null
-  } & HitPricing
->
+type ProductHit = Hit<{
+  title: string | null
+  handle: string | null
+  thumbnail: string | null
+  in_stock: boolean | null
+  min_price_inr: number | null
+  max_price_inr: number | null
+  original_price_inr: number | null
+  on_sale_inr: boolean | null
+  mrp_inr: number | null
+  price_per_kg_inr: number | null
+}>
+
+const toShelfPrice = (hit: ProductHit): ShelfPrice | null =>
+  hit.min_price_inr == null
+    ? null
+    : {
+        price: hit.min_price_inr,
+        mrp: hit.mrp_inr,
+        usualPrice: hit.on_sale_inr ? hit.original_price_inr : null,
+        pricePerKg: hit.price_per_kg_inr,
+        isFrom: (hit.max_price_inr ?? 0) > hit.min_price_inr,
+      }
 
 type StoreHitsProps = {
   hitsPerPage: number
-  currencyCode: string
 }
 
-const StoreHits = ({ hitsPerPage, currencyCode }: StoreHitsProps) => {
+const StoreHits = ({ hitsPerPage }: StoreHitsProps) => {
   const { items } = useHits<ProductHit>()
-  const { status, error, indexUiState } = useInstantSearch()
+  const { status, indexUiState } = useInstantSearch()
   const { isSearching, hasNoResultsYet } = useSearchSettled()
 
   const { page, ...refinements } = indexUiState
@@ -54,8 +68,7 @@ const StoreHits = ({ hitsPerPage, currencyCode }: StoreHitsProps) => {
         className="py-16 text-center text-ui-fg-error"
         data-testid="products-error"
       >
-        Couldn&apos;t load products
-        {error?.message ? `: ${error.message}` : "."}
+        The products could not be loaded. Check your connection and refresh the page.
       </Text>
     )
   }
@@ -69,33 +82,23 @@ const StoreHits = ({ hitsPerPage, currencyCode }: StoreHitsProps) => {
           className="py-16 text-center text-ui-fg-subtle"
           data-testid="no-products"
         >
-          No products matched these filters.
+          No products found. Check the spelling, or remove a filter.
         </Text>
       ) : (
         <ul
-          className="grid grid-cols-2 w-full small:grid-cols-3 medium:grid-cols-4 gap-x-6 gap-y-8"
+          className="grid grid-cols-2 w-full small:grid-cols-3 medium:grid-cols-4 gap-x-4 small:gap-x-6 gap-y-8"
           data-testid="products-list"
         >
           {items.map((hit) =>
             hit.handle ? (
-              <li key={hit.objectID}>
-                <LocalizedClientLink
-                  href={`/products/${hit.handle}`}
-                  className="group"
-                >
-                  <div data-testid="product-wrapper">
-                    <Thumbnail thumbnail={hit.thumbnail} size="full" />
-                    <div className="flex txt-compact-medium mt-4 justify-between">
-                      <Text
-                        className="text-ui-fg-subtle"
-                        data-testid="product-title"
-                      >
-                        {hit.title}
-                      </Text>
-                      <HitPrice hit={hit} currencyCode={currencyCode} />
-                    </div>
-                  </div>
-                </LocalizedClientLink>
+              <li key={hit.objectID} className="min-w-0">
+                <ProductCard
+                  handle={hit.handle}
+                  title={hit.title ?? ""}
+                  photo={hit.thumbnail}
+                  shelfPrice={toShelfPrice(hit)}
+                  inStock={hit.in_stock !== false}
+                />
               </li>
             ) : null
           )}

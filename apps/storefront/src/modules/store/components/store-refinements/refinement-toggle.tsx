@@ -35,11 +35,11 @@ const RefinementToggle = ({
         className="shrink-0 accent-ui-fg-interactive"
         data-testid={testId}
       />
-      <span className="txt-compact-small-plus text-ui-fg-subtle">
+      <span className="text-base font-semibold text-ui-fg-base">
         {label}
       </span>
       {typeof value.count === "number" && (
-        <span className="text-small-regular text-ui-fg-muted">
+        <span className="text-base-regular text-ui-fg-muted">
           ({value.count})
         </span>
       )}

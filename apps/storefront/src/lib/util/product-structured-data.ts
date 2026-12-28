@@ -1,6 +1,6 @@
+import type { RetailProduct } from "@lib/util/shelf-price"
 import { HttpTypes } from "@medusajs/types"
 import { isVariantInStock } from "./inventory"
-import { STORE_NAME } from "./site"
 import {
   buildReturnPolicy,
   buildShippingDetails,
@@ -34,7 +34,8 @@ export const buildProductStructuredData = ({
     images.push(product.thumbnail)
   }
   const description = product.description || product.title
-  const brand = { "@type": "Brand", name: STORE_NAME }
+  const brandName = (product as RetailProduct).retail_product?.brand
+  const brand = brandName ? { "@type": "Brand", name: brandName } : undefined
   const policies = getRegionPolicies(region)
   const optionTitles = new Map(
     (product.options ?? []).map((option) => [option.id, option.title])

@@ -36,6 +36,18 @@ pnpm dev
 
 The website is at http://localhost:8000.
 
+To fill an empty shop with made-up products, collections and banners, run this in `apps/backend`. It refuses to run in production.
+
+```bash
+pnpm exec medusa exec ./src/scripts/load-sample-shop.ts
+```
+
+## What staff control
+
+- Home page rows are Medusa collections, oldest first. Add a product to a collection to show it in that row.
+- Home page banners are in the staff area under Banners. Use pictures about 1600 × 600.
+- The product list and department pages read the search index, which refreshes when a product is saved and every 15 minutes for stock. Home and product pages follow a change within about a minute.
+
 ## Tests
 
 Run these in `apps/backend`, with PostgreSQL running:
@@ -45,6 +57,17 @@ pnpm test:unit
 pnpm test:integration:modules
 pnpm test:integration:http
 ```
+
+The website's browser tests need the sample shop loaded, the backend running, and a production build of the website running on port 8000. Run them in `apps/storefront`:
+
+```bash
+pnpm build && pnpm start
+pnpm exec playwright test --trace off
+```
+
+## Speed
+
+On 28 December 2026 the home page's largest contentful paint was 0.9 s with Lighthouse's phone settings, against a target of 2.5 s. That was a production build on a development machine with sample products and no photos, so measure again once the shop is hosted and has real photos.
 
 ## Ordering is closed
 
