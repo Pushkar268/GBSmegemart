@@ -2,10 +2,10 @@ import type {
   AuthenticatedMedusaRequest,
   MedusaResponse,
 } from "@medusajs/framework/http"
-import { Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { parseCatalogCsv } from "../../../lib/catalog-csv"
 import { planCatalogImport } from "../../../lib/plan-catalog-import"
-import { importCatalogWorkflow } from "../../../workflows/import-catalog"
+import { IMPORT_UNDONE, importCatalogWorkflow } from "../../../workflows/import-catalog"
 import type { CatalogImportBody } from "./validators"
 
 export async function POST(
@@ -29,7 +29,17 @@ export async function POST(
         return
       }
       if (!dry_run) {
-        await importCatalogWorkflow(req.scope).run({ input: plan })
+        try {
+          await importCatalogWorkflow(req.scope).run({ input: plan })
+        } catch (error) {
+          if ((error as { code?: string }).code !== IMPORT_UNDONE) {
+            throw error
+          }
+          req.scope.resolve(ContainerRegistrationKeys.LOGGER).error(error as Error)
+          const { message } = error as Error
+          res.status(500).json({ message, nothing_changed: true })
+          return
+        }
       }
       res.json({ created: plan.create.length, updated: plan.update.length })
     },

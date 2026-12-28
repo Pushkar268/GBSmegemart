@@ -12,6 +12,18 @@ export function assertGstRate(rate: number) {
   }
 }
 
+/** HSN codes have 4, 6 or 8 digits. Excel drops the first 0, which leaves 3, 5 or 7. */
+export const isHsnCode = (code: string) => /^(\d{4}|\d{6}|\d{8})$/.test(code)
+
+export function assertHsnCode(code: string) {
+  if (!isHsnCode(code)) {
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      "An HSN code has 4, 6 or 8 digits"
+    )
+  }
+}
+
 export function assertMrp(mrp: number, price: number) {
   if (!Number.isFinite(mrp) || mrp < price) {
     throw new MedusaError(

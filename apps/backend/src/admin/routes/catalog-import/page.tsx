@@ -6,6 +6,7 @@ import { useRef, useState } from "react"
 import template from "../../../../../../docs/catalog-template.csv?raw"
 import type { CatalogRowError } from "../../../lib/catalog-csv"
 import { ApiError, staffApi } from "../../lib/api"
+import { describeImportProblem } from "../../lib/import-problem"
 
 type Counts = { created: number; updated: number }
 
@@ -119,9 +120,7 @@ const CatalogImportPage = () => {
         ) : null}
         {problem && (
           <Alert variant="error">
-            {rowErrors.length
-              ? `${rowErrors.length} ${rowErrors.length === 1 ? "problem" : "problems"} found. Nothing was changed. Correct the file and choose it again.`
-              : `Nothing was changed. ${problem.message}`}
+            {describeImportProblem(problem, Boolean(save.error))}
           </Alert>
         )}
       </div>

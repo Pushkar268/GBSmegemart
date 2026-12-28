@@ -1,6 +1,6 @@
 import Papa from "papaparse"
 import { priceForWeight } from "./loose-pricing"
-import { GST_RATES } from "./retail-rules"
+import { GST_RATES, isHsnCode } from "./retail-rules"
 import { DEPARTMENTS } from "./shop"
 
 export const CATALOG_COLUMNS = [
@@ -143,6 +143,14 @@ function readProductFields(cells: Cells, row: number, report: Report) {
   if (cells.image_url && !/^https?:\/\/\S+$/i.test(cells.image_url)) {
     report("image_url", "Must be a web link starting with https://")
   }
+  if (cells.hsn_code && !isHsnCode(cells.hsn_code)) {
+    report(
+      "hsn_code",
+      /^(\d{3}|\d{5}|\d{7})$/.test(cells.hsn_code)
+        ? `Excel may have dropped the 0 at the start. Format the column as Text and type 0${cells.hsn_code}`
+        : "An HSN code has 4, 6 or 8 digits"
+    )
+  }
   const gst = cells.gst_rate ? toNumber(cells.gst_rate.replace(/%$/, "")) : undefined
   if (cells.gst_rate && !(GST_RATES as readonly (number | undefined)[]).includes(gst)) {
     report("gst_rate", `Must be one of ${GST_RATES.join(", ")}`)
@@ -259,6 +267,7 @@ export function parseCatalogCsv(text: string): {
 
   const errors: CatalogRowError[] = []
   const products = new Map<string, CatalogProduct>()
+  const codeRows = new Map<string, { code: string; row: number }>()
   const skuRows = new Map<string, number>()
   const barcodeRows = new Map<string, number>()
 
@@ -279,6 +288,19 @@ export function parseCatalogCsv(text: string): {
       if (!cells[column]) {
         report(column, "This cell is required")
       }
+    }
+
+    for (const column of ["product_code", "sku", "barcode"] as const) {
+      if (/^\d+(\.\d+)?e\+?\d+$/i.test(cells[column])) {
+        report(column, "Excel has shortened this number. Format the column as Text and type it again")
+        cells[column] = ""
+      }
+    }
+    const twinRow = codeRows.get(cells.product_code.toLowerCase())
+    if (twinRow && twinRow.code !== cells.product_code) {
+      report("product_code", `Same as "${twinRow.code}" on row ${twinRow.row} except for capital letters`)
+    } else if (cells.product_code) {
+      codeRows.set(cells.product_code.toLowerCase(), { code: cells.product_code, row })
     }
 
     const isLoose = Boolean(cells.loose_weights_g)
@@ -341,9 +363,7 @@ export function parseCatalogCsv(text: string): {
       return
     }
 
-    if (/^\d+(\.\d+)?e\+?\d+$/i.test(cells.barcode)) {
-      report("barcode", "Excel has shortened this number. Format the column as Text and type it again")
-    } else if (cells.barcode) {
+    if (cells.barcode) {
       const usedOn = barcodeRows.get(cells.barcode)
       if (usedOn !== undefined) {
         report("barcode", `"${cells.barcode}" is already used on row ${usedOn}`)

@@ -1,5 +1,4 @@
-import { createHash } from "crypto"
-import { ContainerRegistrationKeys, ProductStatus } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, MedusaError, ProductStatus } from "@medusajs/framework/utils"
 import {
   createStep,
   createWorkflow,
@@ -17,7 +16,7 @@ import {
 } from "@medusajs/medusa/core-flows"
 import type { CatalogProduct, CatalogVariant } from "../lib/catalog-csv"
 import { weightLabel } from "../lib/loose-pricing"
-import { CatalogPlan, chunk, variantOptions } from "../lib/plan-catalog-import"
+import { CatalogPlan, chunk, handleFor, variantOptions } from "../lib/plan-catalog-import"
 import { CURRENCY } from "../lib/shop"
 import { setLooseProductWorkflow } from "./set-loose-product"
 import { RETAIL_PRODUCT_CHANGED } from "./set-retail-details"
@@ -34,19 +33,8 @@ const saveRetailRowsWorkflow = createWorkflow(
   }
 )
 
-const slug = (text: string) =>
-  text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")
-
-/** The product's web address: readable, and unique because it includes the code. */
-function handleFor({ name, code }: CatalogProduct) {
-  const plainCode = slug(code)
-  // Codes such as "A.1" and "A-1" look the same once simplified.
-  const suffix =
-    plainCode === code.toLowerCase()
-      ? ""
-      : createHash("sha256").update(code).digest("hex").slice(0, 6)
-  return [slug(name), plainCode, suffix].filter(Boolean).join("-")
-}
+/** On an import's error: every change was undone, so the shop is as it was. */
+export const IMPORT_UNDONE = "import_undone"
 
 const toVariant = (variant: CatalogVariant) => ({
   title: Object.values(variantOptions(variant)).join(" / "),
@@ -166,8 +154,13 @@ const writeCatalogStep = createStep(
         await finishBatch(batch.map(({ file, shop }) => ({ id: shop.id, file })))
       }
     } catch (error) {
-      await together.undoAll()
-      throw error
+      const isUndone = await together.undoAll()
+      const { type, message } = error as { type?: string; message?: string }
+      throw new MedusaError(
+        type ?? MedusaError.Types.UNEXPECTED_STATE,
+        message ?? "The import failed",
+        isUndone ? IMPORT_UNDONE : undefined
+      )
     }
     return new StepResponse(saved.map(({ id }) => ({ id })))
 

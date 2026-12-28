@@ -60,6 +60,12 @@ medusaIntegrationTestRunner({
         expect((await retail().listRetailProducts({}))[0].gst_rate).toBe(40)
       })
 
+      it("rejects an HSN code of the wrong length", async () => {
+        await expect(save({ hsn_code: "702" })).rejects.toMatchObject({
+          type: MedusaError.Types.INVALID_DATA,
+        })
+      })
+
       it("rejects a variant of another product", async () => {
         const other = await createTestProduct(getContainer(), {
           title: "Other",

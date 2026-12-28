@@ -72,12 +72,6 @@ export const setLooseProductWorkflow = createWorkflow(
             ],
           }
     )
-    when("weights-to-add", { plan }, ({ plan }) => plan.new_labels.length > 0).then(
-      () => {
-        named(createAndLinkProductOptionsToProductWorkflow.runAsStep({ input: optionChanges }), "add-weight-options")
-      }
-    )
-
     const createdItems = when(
       "stock-figure-missing",
       { plan },
@@ -93,6 +87,15 @@ export const setLooseProductWorkflow = createWorkflow(
       { plan, createdItems },
       ({ plan, createdItems }) =>
         plan.inventory_item_id ?? createdItems![0].id
+    )
+
+    // Keep a step that always runs right after this one. The engine undoes a step
+    // early when the next one was skipped, and a weight cannot be removed before
+    // the variant that uses it.
+    when("weights-to-add", { plan }, ({ plan }) => plan.new_labels.length > 0).then(
+      () => {
+        named(createAndLinkProductOptionsToProductWorkflow.runAsStep({ input: optionChanges }), "add-weight-options")
+      }
     )
 
     const levels = transform({ plan, input, itemId }, ({ plan, input, itemId }) => {

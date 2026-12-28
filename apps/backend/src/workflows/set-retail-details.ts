@@ -11,7 +11,7 @@ import {
 } from "@medusajs/framework/workflows-sdk"
 import { emitEventStep } from "@medusajs/medusa/core-flows"
 import { CURRENCY } from "../lib/shop"
-import { assertGstRate, assertMrp } from "../lib/retail-rules"
+import { assertGstRate, assertHsnCode, assertMrp } from "../lib/retail-rules"
 import { saveRetailRowsStep } from "./steps/save-retail-rows"
 
 export type RetailDetailsInput = {
@@ -29,6 +29,9 @@ const validateRetailDetailsStep = createStep(
   async (input: RetailDetailsInput, { container }) => {
     if (input.gst_rate !== undefined) {
       assertGstRate(input.gst_rate)
+    }
+    if (input.hsn_code) {
+      assertHsnCode(input.hsn_code)
     }
 
     const query = container.resolve(ContainerRegistrationKeys.QUERY)

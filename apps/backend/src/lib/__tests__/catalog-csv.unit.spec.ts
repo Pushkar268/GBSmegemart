@@ -179,4 +179,22 @@ describe("barcodes", () => {
       errorsOf({ ...soap, barcode: "111" }, { ...soap, product_code: "P9", sku: "S9", barcode: "111" })
     ).toEqual([expect.objectContaining({ row: 3, column: "barcode" })])
   })
+
+  it("rejects codes that Excel has damaged", () => {
+    expect(
+      errorsOf(
+        { ...soap, hsn_code: "702" },
+        { ...soap, product_code: "8.90103E+12", sku: "S2" },
+        { ...soap, product_code: "P3", sku: "8.90103E+12" }
+      ).map(({ row, column }) => [row, column])
+    ).toEqual([[2, "hsn_code"], [3, "product_code"], [4, "sku"]])
+    expect(errorsOf({ ...soap, hsn_code: "0702" })).toEqual([])
+    expect(errorsOf({ ...soap, hsn_code: "34011190" })).toEqual([])
+  })
+
+  it("rejects product codes that differ only in capital letters", () => {
+    expect(
+      errorsOf(soap, { ...soap, product_code: "p1", sku: "S2" })
+    ).toEqual([{ row: 3, column: "product_code", message: expect.stringContaining("row 2") }])
+  })
 })

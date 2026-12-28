@@ -1,8 +1,13 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
+import { TransactionState } from "@medusajs/framework/orchestration"
+import {
+  ContainerRegistrationKeys,
+  TransactionHandlerType,
+} from "@medusajs/framework/utils"
 
 type Runnable<Input, Output> = (container: MedusaContainer) => {
   run(args: { input: Input; context?: any }): Promise<{ result: any; transaction: any }>
-  cancel(args: any): Promise<unknown>
+  cancel(args: any): Promise<{ transaction: any }>
 }
 
 /**
@@ -11,7 +16,7 @@ type Runnable<Input, Output> = (container: MedusaContainer) => {
  * finish, so nothing hears about products that were rolled back.
  */
 export class RunTogether {
-  private readonly undo: (() => Promise<unknown>)[] = []
+  private readonly undo: (() => Promise<string[]>)[] = []
   private readonly context: Record<string, unknown>
 
   constructor(
@@ -30,19 +35,39 @@ export class RunTogether {
       input,
       context: { ...this.context },
     })
-    this.undo.push(() =>
-      workflow(this.container).cancel({
+    this.undo.push(async () => {
+      const cancelled = await workflow(this.container).cancel({
         transaction,
         transactionId: transaction.transactionId,
         context: { ...this.context },
+        // Its message would only be "Unknown error"; the cause is read below.
+        throwOnError: false,
       })
-    )
+      if (cancelled.transaction.getState() === TransactionState.REVERTED) {
+        return []
+      }
+      const causes = cancelled.transaction
+        .getErrors(TransactionHandlerType.COMPENSATE)
+        .map(({ action, error }: any) => `${action}: ${error?.stack ?? error?.message ?? error}`)
+      return causes.length ? causes : ["Unknown cause"]
+    })
     return result as Output
   }
 
-  async undoAll() {
+  /**
+   * Undoes as much as it can: one undo that fails does not stop the rest.
+   * Returns whether everything was undone.
+   */
+  async undoAll(): Promise<boolean> {
+    const logger = this.container.resolve(ContainerRegistrationKeys.LOGGER)
+    let isClean = true
     for (const undo of this.undo.reverse()) {
-      await undo()
+      const problems = await undo().catch((error) => [String(error?.stack ?? error)])
+      if (problems.length) {
+        isClean = false
+        logger.error(`Could not undo part of an import. ${problems.join("\n")}`)
+      }
     }
+    return isClean
   }
 }

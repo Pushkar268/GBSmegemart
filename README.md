@@ -46,7 +46,8 @@ pnpm exec medusa exec ./src/scripts/load-sample-shop.ts
 
 - Home page rows are Medusa collections, oldest first. Add a product to a collection to show it in that row.
 - Home page banners are in the staff area under Banners. Use pictures about 1600 × 600.
-- The product list and department pages read the search index, which refreshes when a product is saved and every 15 minutes for stock. Home and product pages follow a change within about a minute.
+- The product list and department pages read the search index, which refreshes when a product is saved and every 15 minutes for stock. Prices and stock on home, collection and product pages are always current. Banners, collection names and departments follow a change about a minute later, from the second visit on.
+- Photos uploaded in the staff area are resized for each screen. A photo linked from another website is shown at its original size, so upload photos where possible.
 
 ## Tests
 

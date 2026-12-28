@@ -1,5 +1,6 @@
 import Image from "next/image"
 
+import { canResize } from "@lib/util/photo"
 import { clx } from "@modules/common/components/ui"
 import PlaceholderImage from "@modules/common/icons/placeholder-image"
 
@@ -20,6 +21,7 @@ const ProductPhoto = ({ src, alt = "", sizes, priority, isFaded }: ProductPhotoP
     {src ? (
       <Image
         src={src}
+        unoptimized={!canResize(src)}
         alt={alt}
         fill
         sizes={sizes}

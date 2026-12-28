@@ -14,6 +14,8 @@ const card = (page: Page, name: string) =>
 const openProduct = async (page: Page, name: string) => {
   await page.goto(`/in/store?product[query]=${encodeURIComponent(name)}`)
   await card(page, name).getByRole("link").click()
+  // The list's own heading also holds the name, so check the address first.
+  await expect(page).toHaveURL(/\/in\/products\//)
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible()
 }
 
@@ -115,6 +117,25 @@ test("search", async ({ page }) => {
   await expect(page.getByText("No products found")).toBeVisible()
 })
 
+test("filters are kept in the address", async ({ page }) => {
+  await page.goto("/in/store")
+  if (await page.getByRole("button", { name: "Filter and sort" }).isVisible()) {
+    await page.getByRole("button", { name: "Filter and sort" }).click()
+  }
+  await page.getByRole("checkbox", { name: /Sample Baby/ }).check()
+  await expect(page).toHaveURL(/Sample(%20|\+)Baby/)
+  await page.reload()
+  await expect(page.getByTestId("product-card")).toHaveCount(1)
+})
+
+test("a stray % in the address does not break the list", async ({ page }) => {
+  const errors: string[] = []
+  page.on("pageerror", (error) => errors.push(error.message))
+  await page.goto("/in/store?product[query]=soap%")
+  await expect(page.getByTestId("product-card").first()).toBeVisible()
+  expect(errors).toEqual([])
+})
+
 test("a department lists only its own products and can be filtered", async ({ page, isMobile }) => {
   await page.goto("/in/categories/grocery")
   await expect(page.getByRole("heading", { level: 1, name: "Grocery" })).toBeVisible()
@@ -134,6 +155,36 @@ test("the menu reaches every department", async ({ page }) => {
   await menu.getByRole("link", { name: "Laundry" }).click()
   await expect(page.getByRole("heading", { level: 1, name: "Laundry" })).toBeVisible()
   await expect(menu).toHaveCount(0)
+})
+
+test("prices are never shown from a saved copy of the page", async ({ page }) => {
+  for (const path of ["/in", "/in/products/sample-sunflower-oil-1-l-sm-oil"]) {
+    const response = await page.goto(path)
+    expect(response!.status()).toBe(200)
+    expect(response!.headers()["cache-control"]).toContain("no-store")
+  }
+})
+
+test("photos are sent in the size the screen needs", async ({ page }) => {
+  const loaded = async (name: string) => {
+    await page.goto(`/in/store?product[query]=${encodeURIComponent(name)}`)
+    const photo = card(page, name).locator("img")
+    // Real pixels in the file that arrived; the originals are 2400 wide.
+    const pixels = () =>
+      photo.evaluate(async (img: HTMLImageElement) => {
+        const bitmap = await createImageBitmap(await (await fetch(img.currentSrc)).blob())
+        return bitmap.width
+      })
+    await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+    return pixels()
+  }
+  expect(await loaded("Sample Sunflower Oil")).toBeLessThan(1000)
+})
+
+test("a photo linked from another website still shows", async ({ page }) => {
+  await page.goto("/in/store?product[query]=Sample LED Bulb")
+  const photo = card(page, "Sample LED Bulb").locator("img")
+  await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
 })
 
 test("accessibility", async ({ page }) => {

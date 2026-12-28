@@ -37,13 +37,26 @@ medusaIntegrationTestRunner({
             fields: [
               "id", "external_id", "title", "description", "status", "handle",
               "categories.name", "sales_channels.name", "retail_product.*",
-              "options.title", "variants.id", "variants.sku", "variants.barcode",
+              "options.title", "options.values.value", "variants.id", "variants.sku", "variants.barcode",
               "variants.options.value", "variants.prices.amount",
               "variants.retail_variant.*",
               "variants.inventory_items.inventory.id",
               "variants.inventory_items.inventory.location_levels.stocked_quantity",
             ],
           })
+        // Times of saving are not part of what the shop shows.
+        for (const row of data.flatMap((product: any) => [
+          product.retail_product,
+          ...product.variants.map((variant: any) => variant.retail_variant),
+        ])) {
+          delete row?.updated_at
+        }
+        // The database may return these in any order.
+        const by = (key: string) => (a: any, b: any) => String(a[key]).localeCompare(String(b[key]))
+        for (const product of data as any[]) {
+          product.variants.sort(by("sku"))
+          product.options.sort(by("title")).forEach((option: any) => option.values.sort(by("value")))
+        }
         // Saving a price gives it a new internal id even when the amount is the same.
         for (const item of data.flatMap((product: any) => product.variants)) {
           item.prices = item.prices.map(({ amount }: any) => ({ amount }))
@@ -126,21 +139,109 @@ medusaIntegrationTestRunner({
         expect(await catalogue()).toEqual({})
       })
 
+      /** Makes the engine fail on the product with this name, after earlier batches are saved. */
+      const failOn = (title: string) => {
+        const service: any = getContainer().resolve(Modules.PRODUCT)
+        for (const method of ["createProducts", "upsertProducts"]) {
+          const original = service[method].bind(service)
+          jest.spyOn(service, method).mockImplementation((async (products: any, ...rest: any[]) => {
+            if ([products].flat().some((product) => product.title === title)) {
+              throw new Error("The database went away")
+            }
+            return original(products, ...rest)
+          }) as any)
+        }
+      }
+      // Fills the first batch of 50, so that "Last" is saved in the second.
+      const fillers = (last: string) => [
+        ...Array.from({ length: 50 }, (_, i) => `F${i},Filler,Home,,,,,F${i},,10,,1,,yes`),
+        `LAST,${last},Home,,,,,LAST,,10,,1,,yes`,
+      ]
+      afterEach(() => {
+        jest.restoreAllMocks()
+      })
+
       it("undoes every batch when a later one fails", async () => {
         await upload(file("OLD,Old Soap,Beauty,,,,,OLD,,90,100,5,,yes"))
-        // Holds the web address that product P70 needs, which only saving can discover.
-        await getContainer()
-          .resolve(Modules.PRODUCT)
-          .createProducts({ title: "Blocker", handle: "item-p70" })
+        failOn("Item 70")
         const before = await catalogue()
-        const rows = Array.from({ length: 80 }, (_, i) => `P${i},Item,Home,,,,,S${i},,10,,1,,yes`)
+        const rows = Array.from({ length: 80 }, (_, i) => `P${i},Item ${i},Home,,,,,S${i},,10,,1,,yes`)
         const response = await upload(
           file("OLD,Renamed,Beauty,New Brand,,,,OLD,,80,95,1,,no", ...rows)
         )
         expect(response.status).toBeGreaterThanOrEqual(400)
+        expect(response.data.nothing_changed).toBe(true)
         expect(await catalogue()).toEqual(before)
         const items = await getContainer().resolve(Modules.INVENTORY).listInventoryItems({})
         expect(items.map((item) => item.sku)).toEqual(["OLD"])
+      })
+
+      it("undoes every kind of change to products already in the shop", async () => {
+        const shop = (name: string, tomato: string, dal: string, extra: string[] = []) =>
+          file(
+            `T,${name},Grocery,,,,,TOM,,${tomato},yes`,
+            `D,${name},Grocery,,,,,DAL,,${dal},yes`,
+            `K,${name},Fashion,,,M,Red,K-M,,499,799,5,,yes`,
+            ...extra,
+            `S,${name},Beauty,,,,,S,,20,,5,,yes`,
+            ...fillers(name)
+          )
+        await upload(shop("Before", "40,50,9,500|1000", "80,,5,500|1000"))
+        const before = await catalogue()
+        failOn("After")
+        // Only "Last" fails: the first batch uses another name.
+        const changed = shop("Changed", "45,55,4,250|1000", "90,,1,250|500|1000", [
+          "K,Changed,Fashion,,,L,Red,K-L,,499,799,5,,yes",
+        ]).replace("LAST,Changed", "LAST,After")
+        const response = await upload(changed)
+        expect(response.status).toBeGreaterThanOrEqual(400)
+        expect(await catalogue()).toEqual(before)
+        expect(response.data.nothing_changed).toBe(true)
+      })
+
+      it("does not claim nothing changed when undoing fails", async () => {
+        const shop = (name: string, last = name) =>
+          file(`A,${name},Beauty,,,,,A,,90,,,,yes`, ...fillers(last))
+        await upload(shop("Before"))
+        failOn("After")
+        const retail: any = getContainer().resolve("retail")
+        const update = retail.updateRetailProducts.bind(retail)
+        let saves = 0
+        jest.spyOn(retail, "updateRetailProducts").mockImplementation((async (...args: any[]) => {
+          if (++saves > 1) throw new Error("Undo broke")
+          return update(...args)
+        }) as any)
+        const response = await upload(shop("Changed", "After"))
+        expect(saves).toBeGreaterThan(1)
+        expect(response.status).toBeGreaterThanOrEqual(400)
+        expect(response.data.nothing_changed).toBeFalsy()
+        // One undo that fails must not stop the others.
+        expect((await catalogue()).A.title).toBe("Before")
+      })
+
+      it("a clean check means a clean import: refuses changes it cannot make", async () => {
+        await upload(
+          file("A,Soap,Beauty,,,,,SOAP1,,90,,,,", "K,Kurta,Fashion,,,M,Red,K1,,499,,,,", "K,Kurta,Fashion,,,L,Red,K2,,499,,,,")
+        )
+        const before = await catalogue()
+        const response = await upload(
+          file(
+            "A,Soap,Beauty,,,,,SOAP-1,,90,,,,",
+            "K,Kurta,Fashion,,,XL,Red,K1,,499,,,,",
+            "K,Kurta,Fashion,,,L,Red,K2,,450,,,,"
+          ),
+          true
+        )
+        expect(response.status).toBe(422)
+        expect(response.data.errors.map((error: any) => [error.row, error.column])).toEqual([
+          [2, "sku"],
+          [3, "size"],
+        ])
+        const lookalike = await upload(file("a,Soap,Beauty,,,,,OTHER,,90,,,,"), true)
+        expect(lookalike.data.errors).toEqual([
+          { row: 2, column: "product_code", message: expect.stringContaining("Soap") },
+        ])
+        expect(await catalogue()).toEqual(before)
       })
 
       it("dry run changes nothing", async () => {

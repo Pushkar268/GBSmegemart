@@ -8,6 +8,10 @@ checkEnvVariables()
 const S3_HOSTNAME = process.env.MEDUSA_CLOUD_S3_HOSTNAME
 const S3_PATHNAME = process.env.MEDUSA_CLOUD_S3_PATHNAME
 
+const BACKEND = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL
+  ? new URL(process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL)
+  : undefined
+
 /**
  * @type {import('next').NextConfig}
  */
@@ -22,12 +26,12 @@ const nextConfig = {
     ignoreBuildErrors: false,
   },
   images: {
-    unoptimized: true,
+    // Photos on other hosts are shown unresized: see src/lib/util/photo.ts.
+    dangerouslyAllowLocalIP: BACKEND?.hostname === "localhost",
     remotePatterns: [
-      {
-        protocol: "http",
-        hostname: "localhost",
-      },
+      ...(BACKEND
+        ? [{ protocol: BACKEND.protocol.slice(0, -1), hostname: BACKEND.hostname }]
+        : []),
       {
         protocol: "https",
         hostname: "*.s3.*.amazonaws.com",

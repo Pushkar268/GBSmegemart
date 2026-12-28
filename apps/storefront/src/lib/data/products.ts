@@ -5,7 +5,7 @@ import { OptionValueIds } from "@lib/util/product-option-filters"
 import { sortProducts } from "@lib/util/sort-products"
 import { HttpTypes } from "@medusajs/types"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
-import { getAuthHeaders, getCacheOptions } from "./cookies"
+import { getAuthHeaders } from "./cookies"
 import { getRegion, retrieveRegion } from "./regions"
 
 const PRODUCT_FIELDS = [
@@ -71,10 +71,6 @@ export const listProducts = async ({
     ...(await getAuthHeaders()),
   }
 
-  const next = {
-    ...(await getCacheOptions("products")),
-  }
-
   return sdk.client
     .fetch<{ products: HttpTypes.StoreProduct[]; count: number }>(
       `/store/products`,
@@ -84,13 +80,12 @@ export const listProducts = async ({
           limit,
           offset,
           region_id: region?.id,
-          fields:
-            PRODUCT_FIELDS,
+          fields: PRODUCT_FIELDS,
           ...queryParams,
         },
         headers,
-        next,
-        cache: "force-cache",
+        // Prices and stock must be right for the first visitor after a quiet spell too.
+        cache: "no-store",
       }
     )
     .then(({ products, count }) => {

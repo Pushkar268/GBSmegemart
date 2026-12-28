@@ -1,3 +1,4 @@
+import { createHash } from "crypto"
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 import type {
@@ -10,6 +11,7 @@ import { SALES_CHANNEL_NAME, STOCK_LOCATION_NAME } from "./shop"
 export type ExistingVariant = {
   id: string
   sku: string | null
+  options?: { value: string; option?: { title: string } | null }[]
   retail_variant?: { mrp: number | null } | null
   inventory_items?: { inventory_item_id: string }[]
 }
@@ -50,6 +52,20 @@ export function variantOptions(variant: Pick<CatalogVariant, "size" | "color">) 
   if (variant.size) options.Size = variant.size
   if (variant.color) options.Colour = variant.color
   return Object.keys(options).length ? options : { Pack: "Standard" }
+}
+
+const slug = (text: string) =>
+  text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")
+
+/** The product's web address: readable, and unique because it includes the code. */
+export function handleFor({ name, code }: Pick<CatalogProduct, "name" | "code">) {
+  const plainCode = slug(code)
+  // Codes such as "A.1" and "A-1" look the same once simplified.
+  const suffix =
+    plainCode === code.toLowerCase()
+      ? ""
+      : createHash("sha256").update(code).digest("hex").slice(0, 6)
+  return [slug(name), plainCode, suffix].filter(Boolean).join("-")
 }
 
 const looseSkus = (product: CatalogProduct) =>
@@ -96,6 +112,8 @@ export async function planCatalogImport(
       "options.values.value",
       "variants.id",
       "variants.sku",
+      "variants.options.value",
+      "variants.options.option.title",
       "variants.retail_variant.mrp",
       "variants.inventory_items.inventory_item_id",
       "retail_product.is_loose",
@@ -103,6 +121,12 @@ export async function planCatalogImport(
     ],
     "external_id",
     products.map((product) => product.code)
+  )
+  const handleOwners = await read(
+    "product",
+    ["id", "title", "handle"],
+    "handle",
+    products.map(handleFor)
   )
   const owner = ["id", "sku", "barcode", "product.id", "product.title"]
   const skuOwners = await read("product_variant", owner, "sku", variantSkus)
@@ -132,6 +156,7 @@ export async function planCatalogImport(
   }
 
   const shopByCode = new Map(inShop.map((product) => [product.external_id, product]))
+  const byHandle = new Map(handleOwners.map((product) => [product.handle, product]))
   const bySku = new Map(skuOwners.map((variant) => [variant.sku, variant]))
   const byBarcode = new Map(barcodeOwners.map((variant) => [variant.barcode, variant]))
   const byStockCode = new Map(stockOwners.map((item) => [item.sku, item]))
@@ -164,6 +189,10 @@ export async function planCatalogImport(
       checkAgainstShop(file, shop, report)
       plan.update.push({ file, shop })
     } else {
+      const other = byHandle.get(handleFor(file))
+      if (other) {
+        report(file.row, "product_code", `Its web address would be the same as that of "${other.title}" in the shop. Use a different code or name`)
+      }
       plan.create.push(file)
     }
 
@@ -200,6 +229,11 @@ export async function planCatalogImport(
   return plan
 }
 
+const optionsOf = (variant: ExistingVariant): Record<string, string> =>
+  Object.fromEntries(
+    (variant.options ?? []).map(({ option, value }) => [option?.title ?? "", value])
+  )
+
 function checkAgainstShop(
   file: CatalogProduct,
   shop: ExistingProduct,
@@ -231,8 +265,27 @@ function checkAgainstShop(
       const fileOptions = Object.keys(variantOptions(variant)).sort().join(", ")
       if (fileOptions !== shopOptions) {
         report(variant.row, "size", `This product is sold by ${shopOptions} in the shop, but the file gives ${fileOptions}`)
+        continue
+      }
+      const wanted = Object.entries(variantOptions(variant))
+      const twin = shop.variants.find((candidate) => {
+        const current = optionsOf(candidate)
+        return wanted.every(([title, value]) => current[title] === value)
+      })
+      if (twin) {
+        report(variant.row, "sku", `The shop already has this one with the sku "${twin.sku ?? ""}". Use that sku, or change it on the product's own page first`)
       }
       continue
+    }
+    const current = optionsOf(existing)
+    for (const [column, title] of [["size", "Size"], ["color", "Colour"]] as const) {
+      if (variant[column] && variant[column] !== current[title]) {
+        report(
+          variant.row,
+          column,
+          `In the shop "${variant.sku}" is ${current[title] ? `"${current[title]}"` : `sold without a ${column}`}. An import cannot change that: correct it on the product's own page first`
+        )
+      }
     }
     const mrp = variant.mrp ?? existing.retail_variant?.mrp
     if (mrp != null && mrp < variant.price) {

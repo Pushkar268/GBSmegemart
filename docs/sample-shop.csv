@@ -1,5 +1,5 @@
 product_code,name,department,brand,description,size,color,sku,barcode,price,mrp,stock,safety_buffer,loose_weights_g,hsn_code,gst_rate,image_url,publish
-SM-OIL,Sample Sunflower Oil 1 L,Grocery,Sample Kitchen,Refined sunflower oil in a one-litre pouch.,,,SM-OIL,,90,100,40,,,1512,5,,yes
+SM-OIL,Sample Sunflower Oil 1 L,Grocery,Sample Kitchen,Refined sunflower oil in a one-litre pouch.,,,SM-OIL,,90,100,40,,,1512,5,http://localhost:8000/sample/oil.jpg,yes
 SM-SALT,Sample Iodised Salt 1 kg,Grocery,Sample Kitchen,Everyday iodised salt.,,,SM-SALT,,28,28,60,,,2501,0,,yes
 SM-RICE,Sample Rice (चावल),Grocery,,Raw rice sold loose by weight.,,,SM-RICE,,48,,40,,250|500|1000,1006,0,,yes
 SM-ONION,Sample Onion (प्याज),Grocery,,Onions sold loose by weight.,,,SM-ONION,,36,45,25,,500|1000|2000,0703,0,,yes
@@ -8,6 +8,6 @@ SM-DIAPER,Sample Baby Diapers Medium 30 pack,Baby Care,Sample Baby,Soft diapers 
 SM-BLOCKS,Sample Building Blocks,Toys,Sample Play,Sixty wooden blocks.,,,SM-BLOCKS,,349,399,0,,,9503,5,,yes
 SM-SANDAL,Sample Sandals,Footwear,Sample Steps,Light everyday sandals.,7,Brown,SM-SANDAL-7,,299,350,4,,,6402,5,,yes
 SM-SANDAL,Sample Sandals,Footwear,Sample Steps,Light everyday sandals.,8,Brown,SM-SANDAL-8,,299,350,0,,,6402,5,,yes
-SM-BULB,Sample LED Bulb 9 W,Electronics,Sample Home,Cool white bulb.,,,SM-BULB,,79,120,30,,,8539,18,,yes
+SM-BULB,Sample LED Bulb 9 W,Electronics,Sample Home,Cool white bulb.,,,SM-BULB,,79,120,30,,,8539,18,http://127.0.0.1:8000/sample/bulb.jpg,yes
 SM-POWDER,Sample Washing Powder 1 kg,Laundry,Sample Wash,For hand and machine wash.,,,SM-POWDER,,115,130,22,,,3402,18,,yes
 SM-LONG,Sample Stainless Steel Kitchen Storage Container Set of Twelve with Airtight Lids and Stackable Design for Dry Groceries,Home,Sample Kitchen,A long name to check the layout.,,,SM-LONG,,1299,1799,5,,,7323,5,,yes

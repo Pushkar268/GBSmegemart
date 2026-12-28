@@ -6,6 +6,7 @@ import Link from "next/link"
 import { useRef, useState } from "react"
 
 import type { Banner } from "@lib/data/banners"
+import { canResize } from "@lib/util/photo"
 
 const buttonClass =
   "flex h-11 w-11 items-center justify-center rounded-circle bg-white text-ink shadow-elevation-card-rest disabled:opacity-40"
@@ -35,6 +36,7 @@ const BannerSlider = ({ banners }: { banners: Banner[] }) => {
           const picture = (
             <Image
               src={banner.image_url}
+              unoptimized={!canResize(banner.image_url)}
               alt={banner.alt}
               fill
               priority={index === 0}
