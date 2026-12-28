@@ -4,7 +4,9 @@ import {
   defineMiddlewares,
   validateAndTransformBody,
 } from '@medusajs/framework/http'
+import { CreateBannerSchema, UpdateBannerSchema } from './admin/banners/validators'
 import { CatalogImportSchema } from './admin/catalog-import/validators'
+import { LooseProductSchema, RetailDetailsSchema } from './admin/products/validators'
 
 /** What customers may read. HSN and GST rate stay out until invoices need them. */
 const allowRetailFields = allowFields(
@@ -25,6 +27,26 @@ export default defineMiddlewares({
       matcher: '/admin/catalog-import',
       bodyParser: { sizeLimit: '10mb' },
       middlewares: [validateAndTransformBody(CatalogImportSchema)],
+    },
+    {
+      method: ['POST'],
+      matcher: '/admin/products/:id/retail',
+      middlewares: [validateAndTransformBody(RetailDetailsSchema)],
+    },
+    {
+      method: ['POST'],
+      matcher: '/admin/products/:id/loose',
+      middlewares: [validateAndTransformBody(LooseProductSchema)],
+    },
+    {
+      method: ['POST'],
+      matcher: '/admin/banners',
+      middlewares: [validateAndTransformBody(CreateBannerSchema)],
+    },
+    {
+      method: ['POST'],
+      matcher: '/admin/banners/:id',
+      middlewares: [validateAndTransformBody(UpdateBannerSchema)],
     },
     {
       method: ['POST'],
