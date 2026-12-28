@@ -45,6 +45,8 @@ export const { searchClient } = createInstantSearchAdapter({
   additionalSearchParameters: {
     search_options: {
       match_strategy: "last",
+      // The engine only forgives spelling mistakes when a search asks for it.
+      typo_tolerance: true,
     },
   },
   // Range widgets read `facets_stats`, which the adapter only produces for

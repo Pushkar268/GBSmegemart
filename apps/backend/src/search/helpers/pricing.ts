@@ -15,6 +15,7 @@ export type PriceCurrency = (typeof PRICE_CURRENCIES)[number];
 // currency per query.
 const PRICE_GRAPH_FIELDS = [
   "id",
+  "variants.id",
   "variants.calculated_price.calculated_amount",
   "variants.calculated_price.original_amount",
 ];
@@ -26,6 +27,7 @@ const pricingContext = (currency: PriceCurrency) => ({
 });
 
 type PricedVariant = {
+  id?: string;
   calculated_price?: {
     calculated_amount?: number | null;
     original_amount?: number | null;

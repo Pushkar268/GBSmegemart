@@ -8,6 +8,7 @@ import {
 
 import { ProductOptionRow, toOptionValues } from "./helpers/option-values";
 import { loadPricing, priceFields, toProductPricing } from "./helpers/pricing";
+import { loadRetail, retailFields, toRetailFields } from "./helpers/retail";
 import { resolveProductIds } from "./helpers/resolve-product-ids";
 
 const PRODUCT_GRAPH_FIELDS = [
@@ -61,6 +62,7 @@ const productFields = search.define({
     .facetable()
     .retrievable(),
   ...priceFields,
+  ...retailFields,
 });
 
 type ProductDocument = SearchTypes.InferSearchDocumentType<
@@ -70,6 +72,7 @@ type ProductDocument = SearchTypes.InferSearchDocumentType<
 function toDocument(
   product: ProductRow,
   pricing: Parameters<typeof toProductPricing>[0],
+  retail: Parameters<typeof toRetailFields>[0],
 ): ProductDocument {
   const category = (product.categories ?? [])
     .map((productCategory) => productCategory?.name?.trim())
@@ -94,6 +97,7 @@ function toDocument(
     labels,
     option_values: toOptionValues(product.options),
     ...toProductPricing(pricing),
+    ...toRetailFields(retail, pricing),
   };
 }
 
@@ -108,12 +112,15 @@ const source = {
     rows: ProductRow[],
     context: SearchTypes.SearchIngestionContext,
   ) => {
-    const pricing = await loadPricing(
-      rows.map((row) => row.id),
-      context,
-    );
+    const ids = rows.map((row) => row.id);
+    const [pricing, retail] = await Promise.all([
+      loadPricing(ids, context),
+      loadRetail(ids, context),
+    ]);
 
-    return rows.map((row) => toDocument(row, pricing.get(row.id)));
+    return rows.map((row) =>
+      toDocument(row, pricing.get(row.id), retail.get(row.id)),
+    );
   },
 };
 
@@ -122,11 +129,8 @@ const source = {
  * products it touches. Only `product.deleted` removes documents: a deleted
  * variant, option, tag or category means the product has to be re-read.
  *
- * TODO: price lists emit no events (create, update, delete, batch prices).
- * TODO: price lists crossing their start or end date change prices silently.
- * TODO: linkProductsToSalesChannelWorkflow emits nothing.
- * TODO: batchLinkProductsToCategoryWorkflow emits nothing.
- * TODO: upsertVariantPricesWorkflow emits nothing when called directly.
+ * Price lists, stock levels and some link workflows emit no events at all; the
+ * `refresh-search` job picks those changes up every 15 minutes.
  */
 const PRODUCT_EVENTS = [
   "product.created",
@@ -145,6 +149,7 @@ const PRODUCT_EVENTS = [
   "product-category.updated",
   "product-category.deleted",
   "sales-channel.deleted",
+  "retail.product.changed",
 ];
 
 export default defineSearchIndex({

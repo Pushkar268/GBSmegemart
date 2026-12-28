@@ -87,6 +87,8 @@ export async function resolveProductIds(
 
   switch (entity) {
     case "product":
+    // "retail.product.changed" carries product ids too.
+    case "retail":
       return ids;
     case "product-variant":
       return relatedProductIds(

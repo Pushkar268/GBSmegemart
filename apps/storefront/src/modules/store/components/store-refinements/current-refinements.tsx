@@ -6,7 +6,9 @@ import { useClearRefinements, useCurrentRefinements } from "react-instantsearch"
 import { indexedCurrency, priceAttribute } from "@lib/search-client"
 import { convertToLocale } from "@lib/util/money"
 import {
+  BRAND_ATTRIBUTE,
   CATEGORY_ATTRIBUTE,
+  IN_STOCK_ATTRIBUTE,
   LABELS_ATTRIBUTE,
   OPTION_VALUES_ATTRIBUTE,
 } from "./attributes"
@@ -49,8 +51,16 @@ function refinementLabel(refinement: Refinement, currencyCode: string) {
       : `From ${amount}`
   }
 
+  if (attribute === IN_STOCK_ATTRIBUTE) {
+    return "In stock"
+  }
+
+  if (attribute === BRAND_ATTRIBUTE) {
+    return `Brand: ${label}`
+  }
+
   if (attribute === CATEGORY_ATTRIBUTE) {
-    return `Category: ${label}`
+    return `Department: ${label}`
   }
 
   if (attribute === LABELS_ATTRIBUTE) {

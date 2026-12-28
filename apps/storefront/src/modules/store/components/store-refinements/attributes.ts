@@ -5,6 +5,9 @@ export const CATEGORY_ATTRIBUTE = "category"
 // The index calls the product's tags "labels".
 export const LABELS_ATTRIBUTE = "labels"
 
+export const BRAND_ATTRIBUTE = "brand"
+export const IN_STOCK_ATTRIBUTE = "in_stock"
+
 export const getSortOptions = (currencyCode: string) => {
   const minPrice = priceAttribute("min_price", currencyCode)
 
