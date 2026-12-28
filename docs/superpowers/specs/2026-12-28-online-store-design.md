@@ -8,7 +8,7 @@ Items marked **(owner)** were stated by the shop owner. Everything else is a pro
 
 The owner wants an online store like gbsmegamart.com **(owner)** for their own shop, which makes its own deliveries **(owner)**.
 
-Only the top of the reference home page has been seen, with its images not loaded. Its product, checkout and account pages have not. Those parts of this design are proposals, not observations. The reference guides general layout only; its name, logo, text and photos must not be copied.
+Only the top of the reference home page has been seen, with its images not loaded. Its product, checkout and account pages have not. Those parts of this design are proposals, not observations. The reference guides general layout only. It may be the owner's own current site; until they confirm that (question 2), its name, logo, text and photos must not be reused.
 
 ## Goals
 
@@ -117,10 +117,11 @@ Rules:
 
 ## Stock
 
-The shop uses billing or stock software at the counter **(owner)**; which one is not yet known (question 1). Proposal:
+The counter uses a custom application the shop developed itself **(owner)**. Its code is not on GitHub, and the owner will share the database details later **(owner)**. Until then this section is provisional, and step 2 of the build order cannot be planned in detail. Proposal:
 
 - The counter software is the main record of shop stock. Connecting to it is part of the first version.
-- Stock levels flow from it to the store. Whether online orders can flow back automatically depends on the software.
+- Stock levels flow from it to the store. How online orders flow back is decided once the details are known.
+- If the store reads the counter database directly, it uses a read-only login limited to the tables it needs. It never writes stock directly: changes go through the counter application, so its own rules and records stay correct.
 - The connection is a separate adapter, so changing the counter software does not change the store.
 - A safety buffer per product covers the delay between updates. The hold on online orders does not stop a counter sale of the same item in that gap, so rule 7 covers what happens then.
 - If updates stop arriving, staff are alerted. CSV import is the fallback.
@@ -154,9 +155,10 @@ The shop could open with cash on delivery after step 4, provided invoices are br
 
 ## Open questions for the owner
 
-1. Which billing or stock software, and which version, does the counter use? This decides how stock reaches the store and whether orders can go back.
-2. Are loose items sold by weight, such as vegetables or rice? If so, the final price can differ from the ordered price, which changes payment and packing.
-3. What can be returned, and within how many days? Default: 7 days, unused, no returns on food, beauty or baby products except when damaged or wrong.
+1. Counter database (owner will share later): database type and version, where it runs, whether it can be reached from the internet, and the structure of the product, price, stock and sales tables. No passwords or customer records.
+2. Is gbsmegamart.com the shop's own current site, and does the new store replace it? If so, its brand, products, customers and web address may need to move across.
+3. Are loose items sold by weight, such as vegetables or rice? If so, the final price can differ from the ordered price, which changes payment and packing.
+4. What can be returned, and within how many days? Default: 7 days, unused, no returns on food, beauty or baby products except when damaged or wrong.
 
 ## Left to the builder
 
