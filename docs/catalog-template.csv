@@ -1,0 +1,5 @@
+﻿product_code,name,department,brand,description,size,color,sku,barcode,price,mrp,stock,safety_buffer,loose_weights_g,hsn_code,gst_rate,image_url,publish
+EX-SOAP,Example Bath Soap 100 g,Beauty,Example Brand,"Mild soap, for daily use",,,EX-SOAP,,45,50,24,4,,3401,18,,yes
+EX-KURTA,Example Cotton Kurta,Fashion,Example Brand,Soft cotton kurta,M,Blue,EX-KURTA-M,,499,799,6,1,,6211,5,,yes
+EX-KURTA,Example Cotton Kurta,Fashion,Example Brand,Soft cotton kurta,L,Blue,EX-KURTA-L,,499,799,3,1,,6211,5,,yes
+EX-TOMATO,Example Tomato (टमाटर),Grocery,,Fresh tomatoes sold by weight,,,EX-TOMATO,,40,,12.5,0.5,250|500|1000,0702,0,,yes
